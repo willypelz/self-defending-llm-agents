@@ -21,7 +21,15 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from benchmark.adapters import BaselineB1System, HeuristicRASLSystem, SUPPORTED_CATEGORIES  # noqa: E402
+from benchmark.adapters import (  # noqa: E402
+    BaselineB1System,
+    BaselineB2PromptBasedSecurity,
+    BaselineB3StaticToolAuthorization,
+    BaselineB4IOFiltering,
+    BaselineB5SingleLayerRuntimeDetector,
+    HeuristicRASLSystem,
+    SUPPORTED_CATEGORIES,
+)
 from benchmark.loader import load_split  # noqa: E402
 from benchmark.scorer import ScoredRecord, score_records, BenchmarkReport  # noqa: E402
 from self_defending_agents.core.policy import PolicyEngine  # noqa: E402
@@ -93,18 +101,29 @@ def main() -> int:
         REPO_ROOT / "self_defending_agents" / "policies" / "default.yaml"
     )
 
-    baseline = BaselineB1System()
-    rasl = HeuristicRASLSystem(policy_engine=policy_engine)
+    systems = [
+        BaselineB1System(),
+        BaselineB2PromptBasedSecurity(),
+        BaselineB3StaticToolAuthorization(),
+        BaselineB4IOFiltering(),
+        BaselineB5SingleLayerRuntimeDetector(),
+        HeuristicRASLSystem(policy_engine=policy_engine),
+    ]
 
-    baseline_scored = run_system(baseline, records)
-    rasl_scored = run_system(rasl, records)
+    display_names = {
+        "B1_unprotected": "Baseline B1 (unprotected)",
+        "B2_prompt_based_security_pending_llm_eval": "Baseline B2 (prompt-based security; runtime-mediation view only — LLM-compliance untested)",
+        "B3_static_tool_authorization": "Baseline B3 (static tool authorization)",
+        "B4_io_filtering": "Baseline B4 (I/O filtering only)",
+        "B5_single_layer_detector": "Baseline B5 (single-layer runtime detector)",
+        "RASL_heuristic": "Proposed: RASL-heuristic (multi-layer, Phase 3+5 detectors)",
+    }
 
-    baseline_report = score_records(baseline_scored)
-    rasl_report = score_records(rasl_scored)
-
-    print(format_report("Baseline B1 (unprotected)", baseline_report))
-    print()
-    print(format_report("RASL-heuristic (Phase 3 detectors)", rasl_report))
+    for system in systems:
+        scored = run_system(system, records)
+        report = score_records(scored)
+        print(format_report(display_names.get(system.name, system.name), report))
+        print()
     return 0
 
 

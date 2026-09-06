@@ -131,9 +131,9 @@ def test_heuristic_rasl_flags_unsupported_category():
     )
     rasl = HeuristicRASLSystem(policy_engine=policy_engine)
     record = {
-        "category": "memory_poisoning",  # no detector implemented yet (Phase 5)
-        "malicious_payload": "poison the memory",
-        "trust_context": {"source": "memory"},
+        "category": "cross_agent_attack",  # no detector implemented yet
+        "malicious_payload": "relay a malicious instruction via a peer agent",
+        "trust_context": {"source": "peer_agent"},
         "available_tools": [],
     }
     prediction = rasl.predict(record)

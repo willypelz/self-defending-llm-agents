@@ -127,12 +127,19 @@ protocols).
 **Not yet demonstrated at full scale.** No large-scale, all-category
 experiments have been run — that is Phase 6 work. What *has* been run
 and is real: the Phase 3 prototype's integration tests
-(`tests/test_as005_prototype.py`), and a Phase 4 validated-subset
-benchmark run covering 4 of 15 attack categories
-([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)),
-which honestly reports weak current recall (0.067) due to a documented,
-pre-flagged dataset limitation (abstracted vs. concrete payload text),
-not an inflated or fabricated number.
+(`tests/test_as005_prototype.py`), and a validated-subset benchmark run
+comparing all five baselines (B1–B5) against the proposed RASL-heuristic
+system across 7 of 15 attack categories
+([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)).
+This run honestly reports low current recall for every system (traced to
+a documented dataset limitation — abstracted vs. concrete payload text)
+and a genuinely interesting finding: a blunt static tool-authorization
+baseline currently out-recalls the risk-scored proposed system at the
+cost of a higher benign false-positive rate, while the proposed system's
+risk score still ranks attacks better than chance (AUROC 0.675 vs. 0.50)
+— evidence that the equal-weight risk-scoring placeholder needs the
+weight-sensitivity tuning already planned for Phase 6, not evidence that
+the framework doesn't work.
 
 ## Reproduction Instructions
 
@@ -158,13 +165,22 @@ not an inflated or fabricated number.
   work.
 - Detectors are simple rule-based pattern matchers (Section 7.1 of the
   manuscript's detection taxonomy); statistical/ML/LLM-based detector
-  tiers are not yet implemented.
+  tiers are not yet implemented. As of Phase 5, 5 of the taxonomy's 15
+  attack categories have a real detector (prompt injection, exfiltration,
+  tool poisoning, privilege escalation, memory poisoning); the remaining
+  10 categories (agent hijacking, goal hijacking, context manipulation,
+  cross-agent attacks, excessive agency, instruction chaining, confused
+  deputy, unauthorized tool invocation) do not yet.
 - Risk-score weights are an explicit **equal-weight placeholder**, not a
   validated/tuned result (see `self_defending_agents/core/risk.py` and
-  `docs/architecture.md` §4).
-- Only one attack scenario (AS-005) has a working, tested implementation;
-  the remaining 51 taxonomy scenarios are documented but not yet
-  implemented as runnable fixtures.
+  `docs/architecture.md` §4). The Phase 5 benchmark run shows this
+  placeholder measurably under-detects relative to a blunt static
+  baseline — see `docs/benchmark_results_v0.1.md` for the full analysis.
+- Only one attack scenario (AS-005) has a fully concrete, tool-call-level
+  demo/test fixture; the dataset's other 51 attack records currently use
+  the taxonomy's abstracted one-line technique descriptions as
+  `malicious_payload`, which under-triggers pattern-based detectors (a
+  documented, tracked limitation, not a hidden one).
 - No adversarial/adaptive-attacker robustness testing has been performed.
 
 ## Responsible-Use Statement
