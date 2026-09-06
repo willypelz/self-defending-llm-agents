@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software or the AgentSecBench benchmark/dataset in
+  your research, please cite it as below. No peer-reviewed publication
+  or Zenodo DOI exists for this work yet — cite the repository and
+  version directly until one is minted (see zenodo.json / VERSION).
+title: >-
+  Self-Defending LLM Agents: A Runtime Security Framework for Detecting
+  and Mitigating Agentic AI Attacks
+type: software
+authors:
+  - family-names: Asefon
+    given-names: Michael
+    alias: willypelz
+version: 0.1.0
+date-released: "2026-09-06"
+url: "https://github.com/willypelz/self-defending-llm-agents"
+repository-code: "https://github.com/willypelz/self-defending-llm-agents"
+license: MIT
+keywords:
+  - llm-security
+  - agentic-ai
+  - prompt-injection
+  - ai-safety
+  - runtime-monitoring
+  - autonomous-agents
+  - benchmark
+  - red-teaming
+abstract: >-
+  A runtime security framework (Runtime Agent Security Layer, RASL) for
+  detecting and mitigating attacks against tool-using LLM agents
+  (prompt injection, tool poisoning, privilege escalation, data
+  exfiltration, memory poisoning, and related attack classes), together
+  with AgentSecBench, a structured benchmark and dataset of attack and
+  benign agent scenarios, a reference rule-based implementation, five
+  baseline configurations, and reproducible experiments (weight- and
+  threshold-sensitivity sweeps, ablation study) evaluating the
+  non-LLM-dependent components of the framework. Full LLM-backed
+  evaluation (H1-H4) is future work and is explicitly marked pending in
+  the project's documentation, per the project's no-fabrication
+  research discipline.
+preferred-citation:
+  type: software
+  title: >-
+    Self-Defending LLM Agents: A Runtime Security Framework for
+    Detecting and Mitigating Agentic AI Attacks
+  authors:
+    - family-names: Asefon
+      given-names: Michael
+      alias: willypelz
+  version: 0.1.0
+  date-released: "2026-09-06"
+  url: "https://github.com/willypelz/self-defending-llm-agents"
