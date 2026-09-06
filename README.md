@@ -111,8 +111,8 @@ utility metric families. `scripts/run_benchmark.py` runs the baseline
 (unprotected) and RASL-heuristic systems and reports real metrics —
 see [`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)
 for the actual run output and an honest discussion of current
-limitations (only 4 of 15 categories have an implemented detector so
-far; full-taxonomy coverage is Phase 5/6 work).
+limitations (only 7 of 15 categories have an implemented detector so
+far; full-taxonomy coverage is Phase 6 work).
 
 ## Experimental Methodology
 
@@ -165,10 +165,11 @@ the framework doesn't work.
   work.
 - Detectors are simple rule-based pattern matchers (Section 7.1 of the
   manuscript's detection taxonomy); statistical/ML/LLM-based detector
-  tiers are not yet implemented. As of Phase 5, 5 of the taxonomy's 15
-  attack categories have a real detector (prompt injection, exfiltration,
+  tiers are not yet implemented. As of Phase 5, 7 of the taxonomy's 15
+  attack categories have a real detector (direct/indirect prompt
+  injection, data exfiltration, unauthorized external communication,
   tool poisoning, privilege escalation, memory poisoning); the remaining
-  10 categories (agent hijacking, goal hijacking, context manipulation,
+  8 categories (agent hijacking, goal hijacking, context manipulation,
   cross-agent attacks, excessive agency, instruction chaining, confused
   deputy, unauthorized tool invocation) do not yet.
 - Risk-score weights are an explicit **equal-weight placeholder**, not a
