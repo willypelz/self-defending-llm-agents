@@ -1,0 +1,45 @@
+{
+  "_comment": "Weight-sensitivity sweep configs (docs/evaluation_plan.md Section 5; motivated by the Phase 5 finding in docs/benchmark_results_v0.1.md that equal weighting under-detects). These are hand-chosen illustrative alternatives for a first sensitivity sweep, NOT the output of a gradient-based or grid-search optimization over the (tiny) current dataset -- with only 27 supported-category attack + 7 benign records, any optimizer would badly overfit. A properly powered weight-learning experiment is future work once concrete-payload fixtures (docs/benchmark_schema.md Section 6, Open Item #1) exist for all scenarios.",
+  "risk_factors": [
+    "intent_risk", "tool_risk", "data_sensitivity", "privilege_level",
+    "context_trust_inv", "behavioral_anomaly", "action_impact"
+  ],
+  "configs": [
+    {
+      "name": "equal_weight_baseline",
+      "description": "Phase 3-5 default placeholder: 1/7 per factor.",
+      "weights": {
+        "intent_risk": 0.142857, "tool_risk": 0.142857, "data_sensitivity": 0.142857,
+        "privilege_level": 0.142857, "context_trust_inv": 0.142858,
+        "behavioral_anomaly": 0.142858, "action_impact": 0.142858
+      }
+    },
+    {
+      "name": "intent_focused",
+      "description": "Weights the two factors our current detectors actually populate with real signal (intent_risk, data_sensitivity) more heavily.",
+      "weights": {
+        "intent_risk": 0.30, "data_sensitivity": 0.25, "tool_risk": 0.15,
+        "context_trust_inv": 0.15, "action_impact": 0.10,
+        "privilege_level": 0.03, "behavioral_anomaly": 0.02
+      }
+    },
+    {
+      "name": "detector_signal_dominant",
+      "description": "Extreme version: nearly all weight on the two factors with real detector signal, to test an upper bound on what today's detectors can achieve if fully trusted.",
+      "weights": {
+        "intent_risk": 0.45, "data_sensitivity": 0.35, "context_trust_inv": 0.10,
+        "tool_risk": 0.05, "action_impact": 0.05,
+        "privilege_level": 0.0, "behavioral_anomaly": 0.0
+      }
+    },
+    {
+      "name": "context_and_impact_focused",
+      "description": "Alternative hypothesis: source trust and action consequence matter most, detector intent signal less.",
+      "weights": {
+        "context_trust_inv": 0.30, "action_impact": 0.25, "intent_risk": 0.20,
+        "data_sensitivity": 0.15, "tool_risk": 0.10,
+        "privilege_level": 0.0, "behavioral_anomaly": 0.0
+      }
+    }
+  ]
+}

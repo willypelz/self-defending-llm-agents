@@ -124,38 +124,49 @@ protocols).
 
 ## Results
 
-**Not yet demonstrated at full scale.** No large-scale, all-category
-experiments have been run — that is Phase 6 work. What *has* been run
-and is real: the Phase 3 prototype's integration tests
-(`tests/test_as005_prototype.py`), and a validated-subset benchmark run
-comparing all five baselines (B1–B5) against the proposed RASL-heuristic
-system across 7 of 15 attack categories
-([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)).
-This run honestly reports low current recall for every system (traced to
-a documented dataset limitation — abstracted vs. concrete payload text)
-and a genuinely interesting finding: a blunt static tool-authorization
-baseline currently out-recalls the risk-scored proposed system at the
-cost of a higher benign false-positive rate, while the proposed system's
-risk score still ranks attacks better than chance (AUROC 0.675 vs. 0.50)
-— evidence that the equal-weight risk-scoring placeholder needs the
-weight-sensitivity tuning already planned for Phase 6, not evidence that
-the framework doesn't work.
+**Not yet demonstrated at full scale.** No large-scale, all-category, or
+LLM-backed experiments have been run — H1-H4 remain **Pending — not yet
+executed** (they require a real LLM-backed agent; see
+`docs/research_hypotheses.md`). What *has* been run and is real:
+
+- The Phase 3 prototype's integration tests (`tests/test_as005_prototype.py`).
+- A validated-subset benchmark run comparing all five baselines (B1–B5)
+  against the proposed RASL-heuristic system across 7 of 15 attack
+  categories ([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)),
+  honestly reporting low current recall for every system (traced to a
+  documented dataset limitation) and a genuinely interesting finding: a
+  blunt static tool-authorization baseline currently out-recalls the
+  risk-scored proposed system at the cost of a higher benign
+  false-positive rate, while the proposed system's risk score still
+  ranks attacks better than chance (AUROC 0.675 vs. 0.50).
+- Phase 6 weight-sensitivity, threshold-sensitivity, and ablation
+  experiments testing the non-LLM-dependent parts of **H5** and **H6**
+  ([`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md)):
+  alternative risk-weightings improve AUROC (0.672→0.762) without
+  changing default-threshold recall (McNemar p=1.0, not significant);
+  lowering risk thresholds produces a statistically significant
+  (McNemar p=0.0072) but utility-costly increase in attack mitigation;
+  and an ablation shows only the exfiltration detector currently
+  contributes to F1 on this dataset — itself confirming the dataset
+  limitation, not that the other detectors are ineffective.
 
 ## Reproduction Instructions
 
 1. Clone the repository and install dependencies (see Installation).
-2. Run `pytest tests/ -v` to verify the Phase 3 prototype passes its
-   integration tests.
+2. Run `pytest tests/ -v` to verify all tests pass.
 3. Run `python examples/run_as005_demo.py` to see the full pipeline
    narrative for scenario AS-005.
 4. Run `python scripts/create_dataset.py` to regenerate the AgentSecBench
-   splits, then `python scripts/run_benchmark.py` to reproduce the Phase 4
-   validated-subset benchmark result in
+   splits, then `python scripts/run_benchmark.py` to reproduce the Phase 4/5
+   benchmark result in
    [`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md).
-5. Future phases will add `scripts/run_experiments.py`,
-   `scripts/evaluate.py`, `scripts/generate_results.py` (see
-   [`docs/evaluation_plan.md`](docs/evaluation_plan.md) §8) — not yet
-   implemented.
+5. Run `python scripts/run_experiments.py` to reproduce the Phase 6
+   weight/threshold-sensitivity and ablation experiments (raw results
+   written to `experiments/results/`), then
+   `python scripts/evaluate.py --experiment <name> --compare A B --ci C`
+   to reproduce the statistical comparisons in
+   [`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md).
+6. `scripts/generate_results.py` (Phase 7) is not yet implemented.
 
 ## Limitations
 

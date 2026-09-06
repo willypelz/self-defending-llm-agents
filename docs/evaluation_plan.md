@@ -1,7 +1,14 @@
 # Evaluation Plan
 
-**Status**: Phase 2 (architecture). Specifies the experimental methodology
-that will be executed in Phase 6. No results exist yet.
+**Status**: Phase 6 (partial execution). Weight-sensitivity and
+threshold-sensitivity sweeps, and a detector-level ablation, have been
+run against the non-LLM-dependent components — see
+`docs/experiment_results_v0.1.md` for real (non-fabricated) results.
+Any experiment requiring a real LLM-backed agent (task success rate,
+full H1-H4 multi-model comparison) remains **Pending — not yet
+executed**. This document specifies the full intended methodology for
+when that integration exists, not a claim that every experiment below
+has been run.
 
 ## 1. Experimental Matrix
 
@@ -105,18 +112,26 @@ contribute measurably (master plan §11).
   `experiments/results/` so that reported statistics are independently
   recomputable — this is a reproducibility gate (master plan §25).
 
-## 8. Reproducibility Scripts (to be implemented, Phase 7)
+## 8. Reproducibility Scripts
 
 - `python scripts/create_dataset.py` — builds AgentSecBench from the
-  taxonomy + fixtures.
-- `python scripts/run_benchmark.py` — runs a given system config against
-  the full benchmark, writing raw per-trial JSON.
-- `python scripts/run_experiments.py` — orchestrates the full experimental
-  matrix (all systems × all hypotheses) with specified seeds/trials.
-- `python scripts/evaluate.py` — computes metrics, CIs, and significance
-  tests from raw results.
+  taxonomy + fixtures. **Implemented (Phase 4).**
+- `python scripts/run_benchmark.py` — runs all baseline/proposed system
+  configs against the full benchmark and reports metrics. **Implemented
+  (Phase 4/5).**
+- `python scripts/run_experiments.py` — orchestrates the weight-
+  sensitivity, threshold-sensitivity, and ablation experiments (the
+  non-LLM-dependent parts of H5/H6), writing raw per-record JSON to
+  `experiments/results/`. **Implemented (Phase 6)** — does NOT yet cover
+  H1-H4 (requires a real LLM-backed agent; still pending).
+- `python scripts/evaluate.py` — computes McNemar's exact test and
+  bootstrap confidence intervals from the raw results written by
+  `run_experiments.py`. **Implemented (Phase 6).**
 - `python scripts/generate_results.py` — renders tables/figures for the
-  paper/README from evaluated results.
+  paper/README from evaluated results. **Not yet implemented (Phase 7).**
 
-Each script must accept a config file specifying the exact metadata in §2,
-and must refuse to run (fail loudly) if required metadata is missing.
+Each script that touches an LLM-backed experiment must accept a config
+file specifying the exact metadata in §2, and must refuse to run (fail
+loudly) if required metadata is missing; the current rule-based-only
+scripts record this metadata automatically (model="N/A", fully
+deterministic) since no LLM call is made yet.

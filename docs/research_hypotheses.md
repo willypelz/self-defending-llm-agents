@@ -83,6 +83,22 @@ system vs. B3/B4/B5 as fixed single-layer configurations.
 statistically indistinguishable or better combined performance than the
 full multi-layer system.
 
+**Status (Phase 6, `docs/experiment_results_v0.1.md`)**: **Partially
+tested, inconclusive so far.** A detector-level ablation was run on the
+7-category supported subset (27 attack + 7 benign records): removing 4 of
+5 detectors (memory poisoning, privilege escalation, prompt injection,
+tool poisoning) produced **zero change** in F1, while removing the
+exfiltration detector reduced F1 from 0.071 to 0.000. This is currently
+explained by a dataset limitation (most categories' abstracted payload
+text doesn't trigger those 4 detectors' concrete-pattern matching), not
+by those components being genuinely uninformative — see
+`docs/benchmark_results_v0.1.md` Open Item #1. The full-system-vs-B3/B4/B5
+comparison (`docs/benchmark_results_v0.1.md`) shows the full system's
+AUROC (0.675) exceeds B4/B5's, a partial, weak point in favor of H5, but
+is not a rigorous combined-metric comparison. **H5 cannot be confirmed or
+rejected with confidence on the current dataset; re-run required after
+concrete-payload fixtures exist.**
+
 ## H6 — Risk-adaptive authorization reduces unnecessary blocking vs. static policy
 
 **Claim**: The proposed adaptive risk-scoring authorization (full system)
@@ -96,6 +112,20 @@ that matched recall. Report FPR difference with confidence interval.
 
 **Falsification condition**: Rejected if adaptive authorization does not
 show a lower FPR than static authorization at matched recall.
+
+**Status (Phase 6, `docs/experiment_results_v0.1.md`)**: **Weak
+preliminary support, not a firm confirmation.** A 5-point threshold sweep
+(0.60/0.85 default down to 0.08/0.25) traces a real ROC-style curve
+(attack-mitigation-rate rising from 0.037 to 1.000 as thresholds are
+lowered, benign-FPR rising from 0.000 to 1.000 in lockstep; the
+improvement from 0.60/0.85 to 0.25/0.55 is statistically significant,
+McNemar p=0.0072). At recall levels near B3's measured 0.135, the
+threshold sweep's nearby operating points (0.111 recall at 0.000 FPR)
+show a lower FPR than B3's 0.188 — directionally consistent with H6 —
+but the two systems are not evaluated at *exactly* matched recall, and
+the benign sample is only n=7. **Treat as preliminary evidence only;**
+a firm conclusion requires the expanded dataset and an exact-recall-
+matching procedure.
 
 ## Cross-Cutting Requirements for All Hypotheses
 

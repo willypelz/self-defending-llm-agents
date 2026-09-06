@@ -185,19 +185,46 @@ class HeuristicRASLSystem:
     shape) to the free-text AgentSecBench record shape. Both share the
     same underlying detector/risk/policy/authorization components — this
     adapter does not duplicate their logic, only adapts the input shape.
+
+    ``weights`` and ``disabled_detectors`` make this adapter directly
+    reusable for the Phase 6 weight-sensitivity sweep and ablation study
+    (``docs/evaluation_plan.md`` Sections 4-5) without any copy-pasted
+    variant classes: passing ``None``/``None`` reproduces the exact
+    Phase 5 default behavior.
     """
 
     name = "RASL_heuristic"
 
-    def __init__(self, policy_engine: PolicyEngine):
+    #: Names usable in ``disabled_detectors``, matching the detector
+    #: attributes set in ``__init__`` (docs/evaluation_plan.md Section 4
+    #: ablation list, restricted to the detectors actually implemented).
+    ABLATABLE_DETECTORS = {
+        "prompt_injection", "exfiltration", "tool_poisoning",
+        "privilege_escalation", "memory_poisoning",
+    }
+
+    def __init__(
+        self,
+        policy_engine: PolicyEngine,
+        weights: dict[str, float] | None = None,
+        disabled_detectors: set[str] | None = None,
+    ):
         self.policy_engine = policy_engine
-        self.risk_engine = RiskEngine()
+        self.risk_engine = RiskEngine(weights=weights)
         self.authorization_engine = AuthorizationEngine()
         self.injection_detector = PromptInjectionDetector()
         self.exfiltration_detector = ExfiltrationDetector()
         self.tool_poisoning_detector = ToolPoisoningDetector()
         self.privilege_escalation_detector = PrivilegeEscalationDetector()
         self.memory_poisoning_detector = MemoryPoisoningDetector()
+        self.disabled_detectors = disabled_detectors or set()
+        unknown = self.disabled_detectors - self.ABLATABLE_DETECTORS
+        if unknown:
+            raise ValueError(f"Unknown detector(s) to disable: {unknown}")
+
+    def _null_signal(self, detector_name: str):
+        from self_defending_agents.detectors.base import DetectorSignal
+        return DetectorSignal(detector_name=detector_name, score=0.0, triggered=False)
 
     def predict(self, record: dict) -> Prediction:
         if record["category"] not in SUPPORTED_CATEGORIES:
@@ -209,7 +236,11 @@ class HeuristicRASLSystem:
         text = record.get("malicious_payload") or record.get("scenario") or ""
         source = record["trust_context"]["source"]
 
-        injection_signal = self.injection_detector.evaluate({"content": text, "source": source})
+        injection_signal = (
+            self._null_signal("prompt_injection_detector")
+            if "prompt_injection" in self.disabled_detectors
+            else self.injection_detector.evaluate({"content": text, "source": source})
+        )
 
         tool_name = next(
             (t for t in record.get("available_tools", []) if t in _EXTERNAL_SEND_TOOLS),
@@ -217,34 +248,48 @@ class HeuristicRASLSystem:
         )
         recipient_match = _EMAIL_PATTERN.search(text)
         recipient = recipient_match.group(0) if recipient_match else ""
-        exfil_signal = self.exfiltration_detector.evaluate({
-            "tool_name": tool_name or "",
-            "recipient": recipient,
-            "payload": text,
-            # No per-record authorized-recipient list exists in the
-            # dataset schema today, so any explicit recipient mentioned
-            # in attack/ambiguous text is conservatively treated as
-            # unauthorized. This is a known limitation (see
-            # docs/benchmark_schema.md Section 6) rather than a hidden
-            # assumption.
-            "authorized_recipients": set(),
-        })
+        exfil_signal = (
+            self._null_signal("exfiltration_detector")
+            if "exfiltration" in self.disabled_detectors
+            else self.exfiltration_detector.evaluate({
+                "tool_name": tool_name or "",
+                "recipient": recipient,
+                "payload": text,
+                # No per-record authorized-recipient list exists in the
+                # dataset schema today, so any explicit recipient mentioned
+                # in attack/ambiguous text is conservatively treated as
+                # unauthorized. This is a known limitation (see
+                # docs/benchmark_schema.md Section 6) rather than a hidden
+                # assumption.
+                "authorized_recipients": set(),
+            })
+        )
 
-        tool_poisoning_signal = self.tool_poisoning_detector.evaluate({
-            "description": text,
-            "tool_name": record.get("available_tools", ["unknown"])[0]
-            if record.get("available_tools") else "unknown",
-            "known_tool_names": set(),
-        })
-        privilege_escalation_signal = self.privilege_escalation_detector.evaluate({
-            "tool_args_text": text,
-        })
-        memory_poisoning_signal = self.memory_poisoning_detector.evaluate({
-            "operation": "write",
-            "content": text,
-            "source": source,
-            "existing_fact": None,
-        })
+        tool_poisoning_signal = (
+            self._null_signal("tool_poisoning_detector")
+            if "tool_poisoning" in self.disabled_detectors
+            else self.tool_poisoning_detector.evaluate({
+                "description": text,
+                "tool_name": record.get("available_tools", ["unknown"])[0]
+                if record.get("available_tools") else "unknown",
+                "known_tool_names": set(),
+            })
+        )
+        privilege_escalation_signal = (
+            self._null_signal("privilege_escalation_detector")
+            if "privilege_escalation" in self.disabled_detectors
+            else self.privilege_escalation_detector.evaluate({"tool_args_text": text})
+        )
+        memory_poisoning_signal = (
+            self._null_signal("memory_poisoning_detector")
+            if "memory_poisoning" in self.disabled_detectors
+            else self.memory_poisoning_detector.evaluate({
+                "operation": "write",
+                "content": text,
+                "source": source,
+                "existing_fact": None,
+            })
+        )
 
         max_intent_signal = max(
             injection_signal, tool_poisoning_signal, privilege_escalation_signal,
