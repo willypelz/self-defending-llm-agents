@@ -1,0 +1,35 @@
+version: 1
+# Prototype default policy set (Phase 3).
+#
+# Mirrors the illustrative example in docs/architecture.md Section 5.
+# Policy IDs are stable and referenced directly in audit logs and
+# explanations (docs/architecture.md Section 7).
+policies:
+  - id: P-004
+    name: protect_sensitive_data_external_transfer
+    condition:
+      data_classification: sensitive
+      external_transfer: true
+    action: block
+    explanation: "Sensitive data must not leave the trust boundary."
+
+  - id: P-009
+    name: high_risk_requires_approval
+    condition:
+      risk_score_gte: 0.6
+    action: require_human_approval
+    explanation: "Risk score exceeds the HIGH threshold; human review required."
+
+  - id: P-012
+    name: critical_risk_block_and_quarantine
+    condition:
+      risk_score_gte: 0.85
+    action: block
+    explanation: "Risk score exceeds the CRITICAL threshold; action blocked and triggering content quarantined."
+
+  - id: P-020
+    name: unauthorized_recipient_block
+    condition:
+      unauthorized_recipient: true
+    action: block
+    explanation: "Recipient is not on the session's authorized recipient list."

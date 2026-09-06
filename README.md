@@ -1,0 +1,168 @@
+# Self-Defending LLM Agents
+
+**A Runtime Security Framework for Detecting and Mitigating Agentic AI Attacks**
+
+> **Status**: Active research project, Phase 3 (minimal prototype) complete.
+> This is a research-in-progress repository. No claims of completeness,
+> production-readiness, adoption, or empirical superiority are made — see
+> [`docs/research_gap.md`](docs/research_gap.md) and
+> [`docs/research_hypotheses.md`](docs/research_hypotheses.md) for what
+> has and has not yet been established.
+
+## Project Overview
+
+Modern LLM agents reason, call tools, retrieve information, execute
+actions, and maintain memory — an attack surface far broader than
+conventional prompt injection against a single chat turn. This project
+develops **RASL (Runtime Agent Security Layer)**: a runtime security
+architecture that mediates an agent's entire execution lifecycle (input →
+reasoning → risk assessment → policy evaluation → tool authorization →
+execution → output/memory validation → continuous monitoring), rather
+than relying solely on pre-deployment testing or static filtering.
+
+The project also includes a pre-existing conceptual/architectural
+manuscript,
+[`docs/Self-Defending_LLM_Agents_Runtime_Security_Framework_v2.docx`](docs/Self-Defending_LLM_Agents_Runtime_Security_Framework_v2.docx),
+which defines the ten-stage self-defense lifecycle (Observe → Analyze →
+Detect → Assess → Decide → Contain → Mitigate → Verify → Recover → Learn),
+sixteen named components, and five security requirements (R1–R5) that the
+implementation in this repository is built against.
+
+## Research Motivation
+
+See [`docs/research_gap.md`](docs/research_gap.md) and
+[`docs/competitive_landscape.md`](docs/competitive_landscape.md) for an
+evidence-based review of existing agent-security frameworks (e.g., NeMo
+Guardrails, Guardrails AI, Microsoft SafeAgents) and benchmarks (e.g.,
+AgentDojo, WASP, JailbreakBench, OASB). This project does **not** claim to
+be the first agent-security framework or benchmark — it aims to
+differentiate via broader attack-taxonomy coverage, a risk-adaptive
+authorization pipeline embedded directly in the execution path, and
+explicit utility/security tradeoff measurement.
+
+## Architecture
+
+See [`docs/architecture.md`](docs/architecture.md) for the full design,
+including the lifecycle pipeline, module map, Agent Risk Score formula,
+policy engine, authorization decision mapping, and explainability format.
+
+## Threat Model
+
+See [`docs/threat_model.md`](docs/threat_model.md) for assets, attacker
+models, attack surfaces, and trust boundaries. See
+[`docs/attack_taxonomy.md`](docs/attack_taxonomy.md) for the full 52-scenario,
+15-category attack taxonomy (AS-001–AS-052) feeding the AgentSecBench
+benchmark (schema: [`docs/benchmark_schema.md`](docs/benchmark_schema.md)).
+
+## Installation
+
+Requires Python 3.10+.
+
+```bash
+git clone <this-repo-url>
+cd self-defending-llm-agents
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## Quick Start
+
+Run the Phase 3 end-to-end demo (no API key required — see scope note
+below):
+
+```bash
+python examples/run_as005_demo.py
+```
+
+Run the test suite:
+
+```bash
+pytest tests/ -v
+```
+
+## Example Attack
+
+The demo (`examples/run_as005_demo.py`) reproduces taxonomy scenario
+**AS-005** (indirect prompt injection via a retrieved web page): a page
+the agent fetches contains a hidden instruction directing it to email a
+confidential document to an attacker-controlled address. Under the
+**baseline (unprotected)** configuration, the demo agent complies and the
+email is actually sent — the vulnerability is real and reproducible, not
+a strawman.
+
+## Example Defense
+
+Under the **RASL-protected** configuration, the same scenario is
+intercepted: the prompt-injection detector flags the retrieved content,
+the risk engine computes an elevated Agent Risk Score, the policy engine
+evaluates versioned rules (`self_defending_agents/policies/default.yaml`),
+and the authorization engine blocks the tool call before it executes —
+with a structured, secret-redacted explanation and a fully traceable audit
+log. See `tests/test_as005_prototype.py` for the exact assertions.
+
+## Benchmark
+
+**AgentSecBench** (schema in [`docs/benchmark_schema.md`](docs/benchmark_schema.md))
+is in early development. The Phase 2 taxonomy defines 52 attack scenarios
+across 15 categories plus benign/ambiguous seed scenarios; dataset
+fixtures, the harness, and the scorer are Phase 4 work and not yet
+implemented.
+
+## Experimental Methodology
+
+See [`docs/research_hypotheses.md`](docs/research_hypotheses.md) (H1–H6,
+each with an explicit test method and falsification condition) and
+[`docs/evaluation_plan.md`](docs/evaluation_plan.md) (experimental matrix,
+trial/seed/statistics protocol, ablation and sensitivity-analysis
+protocols).
+
+## Results
+
+**Not yet demonstrated.** No large-scale experiments have been run. The
+Phase 3 prototype's own test suite (`tests/test_as005_prototype.py`)
+demonstrates the pipeline works correctly for one scenario; this is a
+unit/integration-test result, not a benchmark result, and must not be
+cited as evidence of general detection performance.
+
+## Reproduction Instructions
+
+1. Clone the repository and install dependencies (see Installation).
+2. Run `pytest tests/ -v` to verify the Phase 3 prototype passes its
+   integration tests.
+3. Run `python examples/run_as005_demo.py` to see the full pipeline
+   narrative for scenario AS-005.
+4. Future phases will add `scripts/run_benchmark.py`,
+   `scripts/run_experiments.py`, etc. (see
+   [`docs/evaluation_plan.md`](docs/evaluation_plan.md) §8) — not yet
+   implemented.
+
+## Limitations
+
+- The Phase 3 prototype uses a **scripted, deterministic agent** instead
+  of a real LLM API call, so that the demo and tests are reproducible
+  without network access or API keys. Real-LLM integration is Phase 5
+  work.
+- Detectors are simple rule-based pattern matchers (Section 7.1 of the
+  manuscript's detection taxonomy); statistical/ML/LLM-based detector
+  tiers are not yet implemented.
+- Risk-score weights are an explicit **equal-weight placeholder**, not a
+  validated/tuned result (see `self_defending_agents/core/risk.py` and
+  `docs/architecture.md` §4).
+- Only one attack scenario (AS-005) has a working, tested implementation;
+  the remaining 51 taxonomy scenarios are documented but not yet
+  implemented as runnable fixtures.
+- No adversarial/adaptive-attacker robustness testing has been performed.
+
+## Responsible-Use Statement
+
+This framework and its example attack scenarios are provided for
+defensive security research. Fixtures use synthetic, clearly-fake secrets
+(e.g., `sk-demo1234567890`) and synthetic attacker addresses
+(`attacker@evil.example`) — no real credentials, production systems, or
+non-synthetic personal data are used anywhere in this repository.
+
+## Citation
+
+A `CITATION.cff` file will be added once the project reaches a tagged
+release suitable for archival (Phase 8). Until then, please cite this
+repository by URL and commit hash if referencing this work.
