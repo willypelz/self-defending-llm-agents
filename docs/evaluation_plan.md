@@ -127,8 +127,12 @@ contribute measurably (master plan §11).
 - `python scripts/evaluate.py` — computes McNemar's exact test and
   bootstrap confidence intervals from the raw results written by
   `run_experiments.py`. **Implemented (Phase 6).**
-- `python scripts/generate_results.py` — renders tables/figures for the
-  paper/README from evaluated results. **Not yet implemented (Phase 7).**
+- `python scripts/generate_results.py` — re-runs the live benchmark
+  scoring code and reads the raw JSON already written by
+  `run_experiments.py`, rendering everything as markdown tables into
+  `docs/generated_results_tables.md`. **Implemented (Phase 7).** No
+  plotting library is a project dependency, so "figures" here means
+  markdown tables, not raster/vector images.
 
 Each script that touches an LLM-backed experiment must accept a config
 file specifying the exact metadata in §2, and must refuse to run (fail

@@ -7,10 +7,10 @@
     "model": "N/A (rule-based heuristic RASL components; no LLM call)",
     "random_seed": "N/A (fully deterministic, rule-based system)",
     "software": {
-      "git_commit": "580ee05",
+      "git_commit": "14861ab",
       "python": "3.11.2"
     },
-    "timestamp_utc": "2026-09-06T09:26:45.016773+00:00",
+    "timestamp_utc": "2026-09-06T09:30:00.130499+00:00",
     "trials": 1
   },
   "metrics": {

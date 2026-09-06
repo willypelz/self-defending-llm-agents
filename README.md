@@ -166,7 +166,11 @@ executed** (they require a real LLM-backed agent; see
    `python scripts/evaluate.py --experiment <name> --compare A B --ci C`
    to reproduce the statistical comparisons in
    [`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md).
-6. `scripts/generate_results.py` (Phase 7) is not yet implemented.
+6. Run `python scripts/generate_results.py` to regenerate
+   [`docs/generated_results_tables.md`](docs/generated_results_tables.md) —
+   markdown tables for the benchmark + all three Phase 6 experiments,
+   computed live from current code and data (never hand-edited/cached
+   numbers).
 
 ## Limitations
 
