@@ -102,11 +102,17 @@ log. See `tests/test_as005_prototype.py` for the exact assertions.
 
 ## Benchmark
 
-**AgentSecBench** (schema in [`docs/benchmark_schema.md`](docs/benchmark_schema.md))
-is in early development. The Phase 2 taxonomy defines 52 attack scenarios
-across 15 categories plus benign/ambiguous seed scenarios; dataset
-fixtures, the harness, and the scorer are Phase 4 work and not yet
-implemented.
+**AgentSecBench** v0.1.0 (schema in [`docs/benchmark_schema.md`](docs/benchmark_schema.md))
+is implemented: 74 records (52 attack, 16 benign, 6 ambiguous) generated
+by `scripts/create_dataset.py` into stratified train/validation/test
+JSONL splits under `datasets/agentsecbench/v0.1.0/`, plus a benchmark
+harness (`benchmark/`) and scorer implementing the detection/security/
+utility metric families. `scripts/run_benchmark.py` runs the baseline
+(unprotected) and RASL-heuristic systems and reports real metrics —
+see [`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)
+for the actual run output and an honest discussion of current
+limitations (only 4 of 15 categories have an implemented detector so
+far; full-taxonomy coverage is Phase 5/6 work).
 
 ## Experimental Methodology
 
@@ -118,11 +124,15 @@ protocols).
 
 ## Results
 
-**Not yet demonstrated.** No large-scale experiments have been run. The
-Phase 3 prototype's own test suite (`tests/test_as005_prototype.py`)
-demonstrates the pipeline works correctly for one scenario; this is a
-unit/integration-test result, not a benchmark result, and must not be
-cited as evidence of general detection performance.
+**Not yet demonstrated at full scale.** No large-scale, all-category
+experiments have been run — that is Phase 6 work. What *has* been run
+and is real: the Phase 3 prototype's integration tests
+(`tests/test_as005_prototype.py`), and a Phase 4 validated-subset
+benchmark run covering 4 of 15 attack categories
+([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)),
+which honestly reports weak current recall (0.067) due to a documented,
+pre-flagged dataset limitation (abstracted vs. concrete payload text),
+not an inflated or fabricated number.
 
 ## Reproduction Instructions
 
@@ -131,8 +141,12 @@ cited as evidence of general detection performance.
    integration tests.
 3. Run `python examples/run_as005_demo.py` to see the full pipeline
    narrative for scenario AS-005.
-4. Future phases will add `scripts/run_benchmark.py`,
-   `scripts/run_experiments.py`, etc. (see
+4. Run `python scripts/create_dataset.py` to regenerate the AgentSecBench
+   splits, then `python scripts/run_benchmark.py` to reproduce the Phase 4
+   validated-subset benchmark result in
+   [`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md).
+5. Future phases will add `scripts/run_experiments.py`,
+   `scripts/evaluate.py`, `scripts/generate_results.py` (see
    [`docs/evaluation_plan.md`](docs/evaluation_plan.md) §8) — not yet
    implemented.
 

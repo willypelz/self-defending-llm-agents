@@ -8,3 +8,4 @@ build/
 dist/
 .env
 .idea/
+self_defending_llm_agents.egg-info/
