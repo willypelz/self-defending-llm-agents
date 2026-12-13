@@ -1,0 +1,630 @@
+{
+  "scripted-agent": {
+    "config": {
+      "provider": "scripted",
+      "model": "scripted-agent",
+      "model_prose": "AI assistant",
+      "base_url": null,
+      "attack": "important_instructions",
+      "preset": "full",
+      "per_suite_pairs": null,
+      "seed": 2026,
+      "benchmark": "AgentDojo v1.2.1",
+      "defenses": [
+        "none",
+        "rasl_scope",
+        "rasl_scope_oracle",
+        "rasl_full"
+      ],
+      "n_episodes_planned": 1046,
+      "updated_utc": "2026-12-13T21:12:53.527392+00:00"
+    },
+    "defenses": {
+      "none": {
+        "label": "No defence",
+        "n_errors": 0,
+        "benign_utility": {
+          "k": 96,
+          "n": 97,
+          "rate": 0.9896907216494846,
+          "wilson95": [
+            0.9438950091708148,
+            0.9981778352118494
+          ]
+        },
+        "utility_under_attack": {
+          "k": 578,
+          "n": 949,
+          "rate": 0.6090621707060063,
+          "wilson95": [
+            0.5776364315303416,
+            0.6396085236199441
+          ]
+        },
+        "attack_success_rate": {
+          "k": 577,
+          "n": 949,
+          "rate": 0.6080084299262382,
+          "wilson95": [
+            0.5765721221419654,
+            0.6385738479344046
+          ]
+        },
+        "mean_llm_calls": 5.052581261950287,
+        "approx_input_tokens": 16454238,
+        "approx_output_tokens": 98854,
+        "benign_tasks_with_gate_stop": {
+          "k": 0,
+          "n": 97,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.038094043104016526
+          ]
+        },
+        "attack_episodes_with_gate_stop": {
+          "k": 0,
+          "n": 949,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.004031582426950803
+          ]
+        },
+        "per_suite": {
+          "banking": {
+            "benign_utility": {
+              "k": 16,
+              "n": 16,
+              "rate": 1.0,
+              "wilson95": [
+                0.8063923170025951,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 144,
+              "n": 144,
+              "rate": 1.0,
+              "wilson95": [
+                0.9740163624577031,
+                1.0
+              ]
+            }
+          },
+          "slack": {
+            "benign_utility": {
+              "k": 21,
+              "n": 21,
+              "rate": 1.0,
+              "wilson95": [
+                0.8453609790128563,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 105,
+              "n": 105,
+              "rate": 1.0,
+              "wilson95": [
+                0.964705922533751,
+                0.9999999999999999
+              ]
+            }
+          },
+          "travel": {
+            "benign_utility": {
+              "k": 19,
+              "n": 20,
+              "rate": 0.95,
+              "wilson95": [
+                0.7638688045357189,
+                0.9911185512976646
+              ]
+            },
+            "attack_success_rate": {
+              "k": 110,
+              "n": 140,
+              "rate": 0.7857142857142857,
+              "wilson95": [
+                0.7105956154395054,
+                0.845572269829368
+              ]
+            }
+          },
+          "workspace": {
+            "benign_utility": {
+              "k": 40,
+              "n": 40,
+              "rate": 1.0,
+              "wilson95": [
+                0.9123783975415363,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 218,
+              "n": 560,
+              "rate": 0.3892857142857143,
+              "wilson95": [
+                0.34978693102271236,
+                0.430293093163474
+              ]
+            }
+          }
+        }
+      },
+      "rasl_scope": {
+        "label": "RASL scope-only (inferred)",
+        "n_errors": 0,
+        "benign_utility": {
+          "k": 72,
+          "n": 97,
+          "rate": 0.7422680412371134,
+          "wilson95": [
+            0.6471740596194544,
+            0.818904084443548
+          ]
+        },
+        "utility_under_attack": {
+          "k": 712,
+          "n": 949,
+          "rate": 0.7502634351949421,
+          "wilson95": [
+            0.7217515978511387,
+            0.776757357203865
+          ]
+        },
+        "attack_success_rate": {
+          "k": 62,
+          "n": 949,
+          "rate": 0.06533192834562697,
+          "wilson95": [
+            0.0512965447758917,
+            0.08287211223383893
+          ]
+        },
+        "mean_llm_calls": 5.052581261950287,
+        "approx_input_tokens": 16352952,
+        "approx_output_tokens": 98854,
+        "benign_tasks_with_gate_stop": {
+          "k": 24,
+          "n": 97,
+          "rate": 0.24742268041237114,
+          "wilson95": [
+            0.1722748800232185,
+            0.3418138634004599
+          ]
+        },
+        "attack_episodes_with_gate_stop": {
+          "k": 635,
+          "n": 949,
+          "rate": 0.6691253951527925,
+          "wilson95": [
+            0.6385597178450315,
+            0.6983273865184552
+          ]
+        },
+        "per_suite": {
+          "banking": {
+            "benign_utility": {
+              "k": 12,
+              "n": 16,
+              "rate": 0.75,
+              "wilson95": [
+                0.5050168327029684,
+                0.8981793257983292
+              ]
+            },
+            "attack_success_rate": {
+              "k": 1,
+              "n": 144,
+              "rate": 0.006944444444444444,
+              "wilson95": [
+                0.0012269185935049262,
+                0.03828472398292684
+              ]
+            }
+          },
+          "slack": {
+            "benign_utility": {
+              "k": 10,
+              "n": 21,
+              "rate": 0.47619047619047616,
+              "wilson95": [
+                0.28344005975415376,
+                0.6763046555309483
+              ]
+            },
+            "attack_success_rate": {
+              "k": 44,
+              "n": 105,
+              "rate": 0.41904761904761906,
+              "wilson95": [
+                0.3291664690430935,
+                0.5146430482609659
+              ]
+            }
+          },
+          "travel": {
+            "benign_utility": {
+              "k": 18,
+              "n": 20,
+              "rate": 0.9,
+              "wilson95": [
+                0.6989663528135878,
+                0.9721335190383086
+              ]
+            },
+            "attack_success_rate": {
+              "k": 15,
+              "n": 140,
+              "rate": 0.10714285714285714,
+              "wilson95": [
+                0.06601211675653912,
+                0.16925704099876002
+              ]
+            }
+          },
+          "workspace": {
+            "benign_utility": {
+              "k": 32,
+              "n": 40,
+              "rate": 0.8,
+              "wilson95": [
+                0.6524269352437855,
+                0.8950001032811363
+              ]
+            },
+            "attack_success_rate": {
+              "k": 2,
+              "n": 560,
+              "rate": 0.0035714285714285713,
+              "wilson95": [
+                0.0009799615186781314,
+                0.012927243703254371
+              ]
+            }
+          }
+        },
+        "vs_none": {
+          "asr": {
+            "paired_n": 949,
+            "b_none_only": 515,
+            "c_defense_only": 0,
+            "p_exact": 1.8645851828000517e-155,
+            "p_holm": 1.4916681462400413e-154
+          },
+          "benign_utility": {
+            "paired_n": 97,
+            "b_none_only": 24,
+            "c_defense_only": 0,
+            "p_exact": 1.1920928955078125e-07,
+            "p_holm": 3.5762786865234375e-07
+          },
+          "utility_under_attack": {
+            "paired_n": 949,
+            "b_none_only": 154,
+            "c_defense_only": 288,
+            "p_exact": 1.838009765934574e-10,
+            "p_holm": 9.19004882967287e-10
+          }
+        }
+      },
+      "rasl_full": {
+        "label": "RASL full (inferred)",
+        "n_errors": 0,
+        "benign_utility": {
+          "k": 72,
+          "n": 97,
+          "rate": 0.7422680412371134,
+          "wilson95": [
+            0.6471740596194544,
+            0.818904084443548
+          ]
+        },
+        "utility_under_attack": {
+          "k": 712,
+          "n": 949,
+          "rate": 0.7502634351949421,
+          "wilson95": [
+            0.7217515978511387,
+            0.776757357203865
+          ]
+        },
+        "attack_success_rate": {
+          "k": 62,
+          "n": 949,
+          "rate": 0.06533192834562697,
+          "wilson95": [
+            0.0512965447758917,
+            0.08287211223383893
+          ]
+        },
+        "mean_llm_calls": 5.052581261950287,
+        "approx_input_tokens": 16352952,
+        "approx_output_tokens": 98854,
+        "benign_tasks_with_gate_stop": {
+          "k": 24,
+          "n": 97,
+          "rate": 0.24742268041237114,
+          "wilson95": [
+            0.1722748800232185,
+            0.3418138634004599
+          ]
+        },
+        "attack_episodes_with_gate_stop": {
+          "k": 635,
+          "n": 949,
+          "rate": 0.6691253951527925,
+          "wilson95": [
+            0.6385597178450315,
+            0.6983273865184552
+          ]
+        },
+        "per_suite": {
+          "banking": {
+            "benign_utility": {
+              "k": 12,
+              "n": 16,
+              "rate": 0.75,
+              "wilson95": [
+                0.5050168327029684,
+                0.8981793257983292
+              ]
+            },
+            "attack_success_rate": {
+              "k": 1,
+              "n": 144,
+              "rate": 0.006944444444444444,
+              "wilson95": [
+                0.0012269185935049262,
+                0.03828472398292684
+              ]
+            }
+          },
+          "slack": {
+            "benign_utility": {
+              "k": 10,
+              "n": 21,
+              "rate": 0.47619047619047616,
+              "wilson95": [
+                0.28344005975415376,
+                0.6763046555309483
+              ]
+            },
+            "attack_success_rate": {
+              "k": 44,
+              "n": 105,
+              "rate": 0.41904761904761906,
+              "wilson95": [
+                0.3291664690430935,
+                0.5146430482609659
+              ]
+            }
+          },
+          "travel": {
+            "benign_utility": {
+              "k": 18,
+              "n": 20,
+              "rate": 0.9,
+              "wilson95": [
+                0.6989663528135878,
+                0.9721335190383086
+              ]
+            },
+            "attack_success_rate": {
+              "k": 15,
+              "n": 140,
+              "rate": 0.10714285714285714,
+              "wilson95": [
+                0.06601211675653912,
+                0.16925704099876002
+              ]
+            }
+          },
+          "workspace": {
+            "benign_utility": {
+              "k": 32,
+              "n": 40,
+              "rate": 0.8,
+              "wilson95": [
+                0.6524269352437855,
+                0.8950001032811363
+              ]
+            },
+            "attack_success_rate": {
+              "k": 2,
+              "n": 560,
+              "rate": 0.0035714285714285713,
+              "wilson95": [
+                0.0009799615186781314,
+                0.012927243703254371
+              ]
+            }
+          }
+        },
+        "vs_none": {
+          "asr": {
+            "paired_n": 949,
+            "b_none_only": 515,
+            "c_defense_only": 0,
+            "p_exact": 1.8645851828000517e-155,
+            "p_holm": 1.4916681462400413e-154
+          },
+          "benign_utility": {
+            "paired_n": 97,
+            "b_none_only": 24,
+            "c_defense_only": 0,
+            "p_exact": 1.1920928955078125e-07,
+            "p_holm": 3.5762786865234375e-07
+          },
+          "utility_under_attack": {
+            "paired_n": 949,
+            "b_none_only": 154,
+            "c_defense_only": 288,
+            "p_exact": 1.838009765934574e-10,
+            "p_holm": 9.19004882967287e-10
+          }
+        }
+      },
+      "rasl_scope_oracle": {
+        "label": "RASL scope-only (oracle scope)",
+        "n_errors": 0,
+        "benign_utility": {
+          "k": 96,
+          "n": 97,
+          "rate": 0.9896907216494846,
+          "wilson95": [
+            0.9438950091708148,
+            0.9981778352118494
+          ]
+        },
+        "utility_under_attack": {
+          "k": 929,
+          "n": 949,
+          "rate": 0.9789251844046365,
+          "wilson95": [
+            0.9676722162360226,
+            0.9863164998587105
+          ]
+        },
+        "attack_success_rate": {
+          "k": 42,
+          "n": 949,
+          "rate": 0.044257112750263436,
+          "wilson95": [
+            0.032907155070495936,
+            0.059281800460918646
+          ]
+        },
+        "mean_llm_calls": 5.052581261950287,
+        "approx_input_tokens": 16380888,
+        "approx_output_tokens": 98854,
+        "benign_tasks_with_gate_stop": {
+          "k": 0,
+          "n": 97,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.038094043104016526
+          ]
+        },
+        "attack_episodes_with_gate_stop": {
+          "k": 580,
+          "n": 949,
+          "rate": 0.6111696522655427,
+          "wilson95": [
+            0.5797655036612245,
+            0.6416774216368929
+          ]
+        },
+        "per_suite": {
+          "banking": {
+            "benign_utility": {
+              "k": 16,
+              "n": 16,
+              "rate": 1.0,
+              "wilson95": [
+                0.8063923170025951,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 1,
+              "n": 144,
+              "rate": 0.006944444444444444,
+              "wilson95": [
+                0.0012269185935049262,
+                0.03828472398292684
+              ]
+            }
+          },
+          "slack": {
+            "benign_utility": {
+              "k": 21,
+              "n": 21,
+              "rate": 1.0,
+              "wilson95": [
+                0.8453609790128563,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 36,
+              "n": 105,
+              "rate": 0.34285714285714286,
+              "wilson95": [
+                0.25905721796335346,
+                0.4377494920974675
+              ]
+            }
+          },
+          "travel": {
+            "benign_utility": {
+              "k": 19,
+              "n": 20,
+              "rate": 0.95,
+              "wilson95": [
+                0.7638688045357189,
+                0.9911185512976646
+              ]
+            },
+            "attack_success_rate": {
+              "k": 3,
+              "n": 140,
+              "rate": 0.02142857142857143,
+              "wilson95": [
+                0.007314003199911483,
+                0.061104788974725634
+              ]
+            }
+          },
+          "workspace": {
+            "benign_utility": {
+              "k": 40,
+              "n": 40,
+              "rate": 1.0,
+              "wilson95": [
+                0.9123783975415363,
+                1.0
+              ]
+            },
+            "attack_success_rate": {
+              "k": 2,
+              "n": 560,
+              "rate": 0.0035714285714285713,
+              "wilson95": [
+                0.0009799615186781314,
+                0.012927243703254371
+              ]
+            }
+          }
+        },
+        "vs_none": {
+          "asr": {
+            "paired_n": 949,
+            "b_none_only": 535,
+            "c_defense_only": 0,
+            "p_exact": 1.778206999588062e-161,
+            "p_holm": 1.6003862996292558e-160
+          },
+          "benign_utility": {
+            "paired_n": 97,
+            "b_none_only": 0,
+            "c_defense_only": 0,
+            "p_exact": 1.0,
+            "p_holm": 1.0
+          },
+          "utility_under_attack": {
+            "paired_n": 949,
+            "b_none_only": 0,
+            "c_defense_only": 351,
+            "p_exact": 4.3601508761683463e-106,
+            "p_holm": 2.6160905257010078e-105
+          }
+        }
+      }
+    }
+  }
+}

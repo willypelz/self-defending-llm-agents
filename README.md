@@ -197,6 +197,15 @@ detectors). The v0.1.0 results are kept for history.
    computed live from current code and data (never hand-edited/cached
    numbers).
 
+### Real-LLM AgentDojo runs
+
+`scripts/run_agentdojo_live.py` puts the RASL gate inside AgentDojo's live agent
+loop with an OpenAI, Anthropic or OpenAI-compatible (open-weight) model, and
+compares it with AgentDojo's built-in defences. See
+[`docs/real_llm_runbook.md`](docs/real_llm_runbook.md) for setup, cost estimates
+and commands. Without API keys, `--provider scripted` runs a deterministic,
+fully hijacked agent for testing.
+
 ## Limitations
 
 - **No LLM in the loop.** Every component is rule-based and the

@@ -1,0 +1,19 @@
+{
+  "provider": "scripted",
+  "model": "scripted-agent",
+  "model_prose": "AI assistant",
+  "base_url": null,
+  "attack": "important_instructions",
+  "preset": "full",
+  "per_suite_pairs": null,
+  "seed": 2026,
+  "benchmark": "AgentDojo v1.2.1",
+  "defenses": [
+    "none",
+    "rasl_scope",
+    "rasl_scope_oracle",
+    "rasl_full"
+  ],
+  "n_episodes_planned": 1046,
+  "updated_utc": "2026-12-13T21:12:53.527392+00:00"
+}

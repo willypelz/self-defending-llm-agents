@@ -15,6 +15,8 @@ dependencies = [
 dev = ["pytest>=8.0"]
 figures = ["matplotlib>=3.7"]
 agentdojo = ["agentdojo==0.1.35"]
+# real-LLM runs; transformers+torch are only needed for the pi_detector baseline
+live = ["agentdojo==0.1.35", "openai>=1.40", "anthropic>=0.40", "transformers>=4.40", "torch>=2.2"]
 
 [tool.setuptools.packages.find]
 include = ["self_defending_agents*"]
