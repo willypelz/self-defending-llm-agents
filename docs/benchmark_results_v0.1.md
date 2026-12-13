@@ -1,5 +1,8 @@
 # AgentSecBench v0.1.0 — Phase 4/5 Validated-Subset Benchmark Run
 
+> **Superseded for the paper by `docs/results_v0.2.md`** (AgentSecBench
+> v0.2.0 with concrete scenarios). Kept for history.
+
 **Status**: Real, reproducible result from `scripts/run_benchmark.py`
 against dataset version `0.1.0` (74 records: 52 attack, 16 benign, 6
 ambiguous). Not fabricated — reproduce with:

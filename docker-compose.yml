@@ -1,0 +1,36 @@
+# docker-compose.yml — convenience wrapper around the Dockerfile for
+# reproducing this project's benchmark/experiment scripts with one
+# command each. See README.md's "Reproduction Instructions" section for
+# the underlying `python scripts/*.py` commands each service runs.
+#
+# Usage examples:
+#   docker compose run --rm test
+#   docker compose run --rm benchmark
+#   docker compose run --rm experiments
+#   docker compose run --rm results
+
+services:
+  test:
+    build: .
+    command: ["pytest", "tests/", "-v"]
+
+  benchmark:
+    build: .
+    command: ["python", "scripts/run_benchmark.py"]
+
+  experiments:
+    build: .
+    command: ["python", "scripts/run_experiments.py"]
+    volumes:
+      - ./experiments/results:/app/experiments/results
+
+  evaluate:
+    build: .
+    command: ["python", "scripts/evaluate.py", "--experiment", "threshold_sensitivity",
+              "--compare", "default_0.60_0.85", "lowered_0.25_0.55"]
+
+  results:
+    build: .
+    command: ["python", "scripts/generate_results.py"]
+    volumes:
+      - ./docs/generated_results_tables.md:/app/docs/generated_results_tables.md

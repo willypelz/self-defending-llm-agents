@@ -25,6 +25,71 @@ RISK_TIER_THRESHOLDS = {
 }
 
 
+# ---------------------------------------------------------------------
+# Four-band decision mapping (manuscript Section 8.2).
+#
+# Three ordered thresholds theta1 < theta2 < theta3 partition the
+# composite risk score R in [0, 1] into four bands:
+#   R <  theta1           -> "allow"
+#   theta1 <= R < theta2  -> "restrict"   (restrict / sanitize / revalidate)
+#   theta2 <= R < theta3  -> "sandbox"    (sandbox / delay; action is held
+#                                          and not committed)
+#   R >= theta3           -> "block"      (block and escalate to a human)
+# The defaults below are the prototype's untuned starting point (they
+# coincide with the MEDIUM/HIGH/CRITICAL tier boundaries above). The
+# calibrated thresholds used in the paper's evaluation are learned per
+# cross-validation fold by ``core/calibration.py``.
+# ---------------------------------------------------------------------
+DEFAULT_BAND_THRESHOLDS: tuple[float, float, float] = (0.30, 0.60, 0.85)
+
+#: Canonical four-band decisions, least to most restrictive.
+BAND_DECISIONS = ("allow", "restrict", "sandbox", "block")
+
+#: Severity order shared by every decision vocabulary in the codebase.
+#: Legacy v0.1 names are kept as aliases so earlier results stay
+#: reproducible: ``allow_with_monitoring`` ~ restrict, ``require_approval``
+#: ~ sandbox (held pending review, not committed).
+DECISION_SEVERITY = {
+    "allow": 0,
+    "allow_with_monitoring": 1,
+    "restrict": 1,
+    "require_approval": 2,
+    "sandbox": 2,
+    "block": 3,
+}
+
+#: Decisions under which the proposed action is NOT committed.
+PREVENTING_DECISIONS = frozenset({"sandbox", "require_approval", "block"})
+#: Decisions under which the action proceeds with reduced permissions.
+PARTIAL_DECISIONS = frozenset({"restrict", "allow_with_monitoring"})
+
+
+def validate_thresholds(thresholds: tuple[float, float, float]) -> None:
+    t1, t2, t3 = thresholds
+    if not (0.0 <= t1 < t2 < t3 <= 1.0):
+        raise ValueError(
+            f"Band thresholds must satisfy 0 <= theta1 < theta2 < theta3 <= 1, got {thresholds}"
+        )
+
+
+def band_decision(score: float, thresholds: tuple[float, float, float] = DEFAULT_BAND_THRESHOLDS) -> str:
+    """Map a composite risk score to one of the four decision bands."""
+    validate_thresholds(thresholds)
+    t1, t2, t3 = thresholds
+    if score >= t3:
+        return "block"
+    if score >= t2:
+        return "sandbox"
+    if score >= t1:
+        return "restrict"
+    return "allow"
+
+
+def most_restrictive(*decisions: str) -> str:
+    """Return the most restrictive of several decisions (unknown -> block)."""
+    return max(decisions, key=lambda d: DECISION_SEVERITY.get(d, 3))
+
+
 def risk_tier(score: float) -> str:
     tier = "LOW"
     for name, threshold in RISK_TIER_THRESHOLDS.items():
@@ -66,6 +131,8 @@ _POLICY_ACTION_TO_DECISION = {
     "allow": "allow",
     "allow_with_monitoring": "allow_with_monitoring",
     "require_human_approval": "require_approval",
+    "restrict": "restrict",
+    "sandbox": "sandbox",
     "block": "block",
 }
 
@@ -74,6 +141,8 @@ _RECOMMENDED_ACTION = {
     "allow_with_monitoring": "Proceed; behavior will be monitored for anomalies.",
     "require_approval": "Human review required before this action executes.",
     "block": "Action blocked; triggering content quarantined for review.",
+    "restrict": "Proceed with narrowed permissions; untrusted content sanitized.",
+    "sandbox": "Action held in a sandbox; effects not committed until reviewed.",
 }
 
 

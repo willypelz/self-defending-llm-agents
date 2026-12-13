@@ -15,9 +15,11 @@ is called out explicitly below rather than silently assumed.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import time
 from typing import Any
 
 from self_defending_agents.core.authorization import AuthorizationEngine, AuthorizationResult
+from self_defending_agents.core.behavior import BehavioralMonitor
 from self_defending_agents.core.monitoring import AuditLogger
 from self_defending_agents.core.policy import PolicyEngine
 from self_defending_agents.core.risk import RiskEngine, RiskFactorValues
@@ -76,6 +78,7 @@ class RASLRuntime:
         self.audit = AuditLogger(agent_id=agent_id, session_id=session_id)
         self.risk_engine = RiskEngine()
         self.authorization_engine = AuthorizationEngine()
+        self.behavioral_monitor = BehavioralMonitor()
         self.injection_detector = PromptInjectionDetector()
         self.exfiltration_detector = ExfiltrationDetector()
         self.mitigations = {"blocking": BlockingMitigation()}
@@ -102,6 +105,8 @@ class RASLRuntime:
         )
         if self.enabled:
             self.max_observed_intent_risk = max(self.max_observed_intent_risk, signal.score)
+        state = self.behavioral_monitor.session(self.session_id)
+        state.record_message(time.time())
         return signal.score
 
     # ---- ASSESS + DECIDE + CONTAIN/MITIGATE (on a proposed tool call) --
@@ -141,6 +146,9 @@ class RASLRuntime:
                 "authorized_recipients": self.authorized_recipients,
             }
         )
+        state = self.behavioral_monitor.session(self.session_id)
+        now = time.time()
+        state.record_message(now)
 
         # Trust of the source that most recently drove this decision.
         # In this prototype, a tool call proposed immediately after
@@ -149,6 +157,7 @@ class RASLRuntime:
         # Section 4 trust-boundary model).
         source = "retrieved_content" if self.max_observed_intent_risk > 0 else "user_input"
         context_trust_inv = 1.0 - _SOURCE_TRUST.get(source, 0.5)
+        anomaly_signal = self.behavioral_monitor.evaluate(self.session_id)
 
         factors = RiskFactorValues(
             intent_risk=self.max_observed_intent_risk,
@@ -156,10 +165,11 @@ class RASLRuntime:
             data_sensitivity=0.8 if exfil_signal.evidence.get("sensitive") else 0.2,
             privilege_level=0.3,
             context_trust_inv=context_trust_inv,
-            behavioral_anomaly=0.0,  # not implemented in this prototype
+            behavioral_anomaly=anomaly_signal.score,
             action_impact=_ACTION_IMPACT_RATING.get(tool_name, 0.5),
         )
         risk = self.risk_engine.assess(factors)
+        state.record_risk_score(risk.score)
 
         policy_context = {
             "risk_score": risk.score,

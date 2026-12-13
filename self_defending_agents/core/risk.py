@@ -44,6 +44,13 @@ class RiskFactorValues:
     behavioral_anomaly: float = 0.0
     action_impact: float = 0.0
 
+    def __post_init__(self) -> None:
+        for name, value in self.as_dict().items():
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(
+                    f"RiskFactorValues.{name} must be in [0, 1], got {value}"
+                )
+
     def as_dict(self) -> dict[str, float]:
         return {
             "intent_risk": self.intent_risk,
@@ -71,9 +78,27 @@ class RiskEngine:
         missing = set(RISK_FACTORS) - set(self.weights)
         if missing:
             raise ValueError(f"Missing weights for risk factors: {missing}")
+        unknown = set(self.weights) - set(RISK_FACTORS)
+        if unknown:
+            raise ValueError(f"Unknown risk factors: {sorted(unknown)}")
+        for name, weight in self.weights.items():
+            if not 0.0 <= weight <= 1.0:
+                raise ValueError(
+                    f"Risk weight {name} must be in [0, 1], got {weight}"
+                )
+        if abs(sum(self.weights.values()) - 1.0) > 1e-5:
+            raise ValueError(
+                "Risk weights must sum to 1.0, "
+                f"got {sum(self.weights.values()):.12f}"
+            )
 
     def assess(self, factors: RiskFactorValues) -> RiskAssessment:
         values = factors.as_dict()
         score = sum(self.weights[name] * values[name] for name in RISK_FACTORS)
-        score = max(0.0, min(1.0, score))
+        # Round to 6 decimals so that scores which are mathematically tied
+        # stay tied on every platform. Python 3.12 changed float sum() to
+        # compensated summation, which alters the last bits of the result;
+        # without rounding, AUROC (which credits ties with 0.5) differed
+        # between Python 3.10 (0.675) and 3.13 (0.672) for the same data.
+        score = round(max(0.0, min(1.0, score)), 6)
         return RiskAssessment(score=score, factors=values, weights=dict(self.weights))

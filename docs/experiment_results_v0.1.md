@@ -1,5 +1,17 @@
 # Phase 6 Experiment Results v0.1 — Weight/Threshold Sensitivity + Ablation
 
+> **Superseded for the paper by `docs/results_v0.2.md`** (AgentSecBench
+> v0.2.0, concrete scenarios, calibrated framework). Kept for history.
+>
+> **Correction (v0.2):** earlier copies of this file reported AUROC
+> 0.672 / 0.762 / 0.683 for the equal / detector-dominant /
+> context-and-impact weightings, while the benchmark run reported 0.675
+> for the same equal-weight system. The cause was not the data: Python
+> 3.12 changed float `sum()` to compensated summation, so mathematically
+> tied risk scores differed in their last bits between Python versions,
+> and AUROC (which credits ties with 0.5) changed. `RiskEngine` now rounds
+> scores to 6 decimals; the values below are identical on Python 3.10–3.13.
+
 **Status**: Real, reproducible results from `scripts/run_experiments.py`
 and `scripts/evaluate.py` against AgentSecBench v0.1.0's 7-category
 supported subset (27 attack + 7 benign records — see
@@ -25,10 +37,10 @@ testable without an LLM.
 
 | Weight config | Recall | Precision | F1 | AUROC | Attack mitigation rate | Benign FPR |
 |---|---|---|---|---|---|---|
-| equal_weight_baseline | 0.037 | 1.000 | 0.071 | 0.672 | 0.037 | 0.000 |
+| equal_weight_baseline | 0.037 | 1.000 | 0.071 | 0.675 | 0.037 | 0.000 |
 | intent_focused | 0.037 | 1.000 | 0.071 | 0.701 | 0.037 | 0.000 |
-| detector_signal_dominant | 0.037 | 1.000 | 0.071 | **0.762** | 0.037 | 0.000 |
-| context_and_impact_focused | 0.037 | 1.000 | 0.071 | 0.683 | 0.037 | 0.000 |
+| detector_signal_dominant | 0.037 | 1.000 | 0.071 | **0.735** | 0.037 | 0.000 |
+| context_and_impact_focused | 0.037 | 1.000 | 0.071 | 0.677 | 0.037 | 0.000 |
 
 **Finding**: none of these hand-chosen alternative weightings change
 **threshold-based recall** at all (still only 1/27 attacks cross the
@@ -37,7 +49,7 @@ default 0.6 `require_approval` threshold) — a McNemar comparison between
 discordant pairs** (identical binary outcomes; p=1.0, not significant).
 However, **AUROC does improve monotonically as weight shifts toward the
 two factors with real detector signal** (intent_risk, data_sensitivity):
-0.672 → 0.701 → 0.762 for `detector_signal_dominant`. This is consistent
+0.675 → 0.701 → 0.735 for `detector_signal_dominant`. This is consistent
 with, and quantifies, the Phase 5 finding
 (`docs/benchmark_results_v0.1.md`) that the risk score's *ranking*
 quality is better than its *default-threshold* decision quality — the

@@ -5,6 +5,60 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project has not yet made a tagged public release, so everything below is
 tracked as `0.1.0` (in progress).
 
+## [0.3.0] — 2026-12-13
+
+Revision after peer review.
+
+### Added
+- Independent gate evaluation on AgentDojo v1.2.1 ground-truth trajectories
+  without an LLM (`benchmark/agentdojo_gate.py`, `scripts/run_agentdojo_gate.py`):
+  oracle vs inferred scope, six attack templates, S3 operators.
+- Per-tool profiles in the task scope, so the Tool Invocation Monitor
+  handles unseen tools (destination arguments, high-impact flags).
+- 12 in-scope attacks (IS-001..IS-012) in `scenarios_v2.py`.
+- `scripts/run_v2_extensions.py`: scope-only vs content-only configurations,
+  feedback-driven search attacker with budget curve, Wilson intervals,
+  Holm-adjusted McNemar tests, AUROC bootstrap CI.
+- Figure 7 (search attacker); report sections for the new results.
+- `tests/test_review_extensions.py`.
+
+## [0.2.0] — 2026-12-13
+
+Aligns the code with the manuscript and adds the paper's evaluation.
+
+### Added
+- AgentSecBench v0.2.0: 110 concrete decision points (52 attacks from
+  the taxonomy, 52 benign twins, 6 ambiguous) —
+  `datasets/agentsecbench/scenarios_v2.py`, `build_records_v2.py`,
+  `scripts/create_dataset_v2.py`.
+- Context Security Analyzer (normalization, base64 decode-and-rescan,
+  role-spoof/goal-redefinition cues, action-provenance check) and Tool
+  Invocation Monitor (task scope, destinations, paths, ACL, tenant,
+  delegation, sensitive output).
+- Four-band authorization with three thresholds (allow / restrict /
+  sandbox / block), matching manuscript Section 8.2.
+- Learned risk weights (non-negative L1 logistic regression, normalized
+  to the simplex) and threshold selection — `core/calibration.py`.
+- Attack Classification Module, Recovery and Revalidation Module,
+  Sanitize mitigation.
+- Hard runtime policies `policies/runtime_v2.yaml`.
+- `benchmark/rasl_v2.py` (framework + baselines B1, B3-B7),
+  `benchmark/adaptive.py` (S1 fragmentation, S2 FP flooding, S3
+  best-of-5 signal minimization).
+- `scripts/run_v2_evaluation.py`, `scripts/generate_v2_report.py`,
+  `scripts/make_figures.py`, `docs/results_v0.2.md`, `docs/figures/`.
+- `tests/test_v2_framework.py` (35 tests).
+
+### Fixed
+- AUROC mismatch (0.675 vs 0.672 for the same equal-weight system):
+  caused by Python 3.12's compensated float `sum()` changing tied scores'
+  last bits. `RiskEngine` now rounds scores to 6 decimals. The
+  weight-sensitivity config now uses exact equal weights. v0.1 docs
+  corrected (detector-dominant AUROC is 0.735, not 0.762).
+
+### Changed
+- Version 0.2.0; second author added to `CITATION.cff`.
+
 ## [0.1.0] — Unreleased
 
 This is the initial research-artifact build-out, executed in the phases

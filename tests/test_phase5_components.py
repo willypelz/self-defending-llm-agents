@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from self_defending_agents.core.behavior import BehavioralMonitor
 from self_defending_agents.core.memory import MemoryStore
+from self_defending_agents.core.risk import RiskEngine, RiskFactorValues
 from self_defending_agents.detectors.anomaly_detection import AnomalyDetector
 from self_defending_agents.detectors.memory_poisoning import MemoryPoisoningDetector
 from self_defending_agents.detectors.privilege_escalation import PrivilegeEscalationDetector
@@ -112,7 +113,7 @@ def test_memory_store_blocks_high_risk_write():
         session_id="s1", source="retrieved_content",
     )
     assert not result.allowed
-    assert store.get("fact1") is None
+    assert store.get("fact1", requesting_session_id="s1") is None
 
 
 def test_memory_store_allows_trusted_write_and_same_session_read():
@@ -128,6 +129,28 @@ def test_memory_store_blocks_cross_session_read():
     store.write("fact1", "the sky is blue", session_id="s1", source="user_input")
     read_result = store.read("fact1", requesting_session_id="s2")
     assert not read_result.allowed
+    assert store.get("fact1", requesting_session_id="s2") is None
+
+
+def test_risk_factor_values_reject_out_of_range_signals():
+    try:
+        RiskFactorValues(intent_risk=1.2)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("out-of-range risk factor should be rejected")
+
+
+def test_risk_engine_rejects_unknown_or_unnormalized_weights():
+    try:
+        RiskEngine(weights={
+            "unknown": 1.0,
+            **{name: 0.0 for name in ()},
+        })
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown or unnormalized weights should be rejected")
 
 
 # ---------------------------------------------------------------------

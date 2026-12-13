@@ -2,12 +2,13 @@
 
 **A Runtime Security Framework for Detecting and Mitigating Agentic AI Attacks**
 
-> **Status**: Active research project, Phase 3 (minimal prototype) complete.
-> This is a research-in-progress repository. No claims of completeness,
-> production-readiness, adoption, or empirical superiority are made — see
-> [`docs/research_gap.md`](docs/research_gap.md) and
-> [`docs/research_hypotheses.md`](docs/research_hypotheses.md) for what
-> has and has not yet been established.
+> **Status (v0.3.0)**: research prototype with a full, reproducible
+> evaluation on AgentSecBench v0.2.0 (110 concrete agent decision points),
+> including cross-validated calibration, baselines, ablation and adaptive
+> attacks — see [`docs/results_v0.2.md`](docs/results_v0.2.md). The
+> framework is rule-based and has **not** yet been evaluated with
+> LLM-backed agents (AgentDojo, Agent Security Bench); see Limitations.
+> No claims of production-readiness or adoption are made.
 
 ## Project Overview
 
@@ -62,7 +63,8 @@ Requires Python 3.10+.
 git clone <this-repo-url>
 cd self-defending-llm-agents
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"          # pytest is in the "dev" extra
+pip install -e ".[dev,figures]"  # add matplotlib to regenerate figures
 ```
 
 ## Quick Start
@@ -102,7 +104,17 @@ log. See `tests/test_as005_prototype.py` for the exact assertions.
 
 ## Benchmark
 
-**AgentSecBench** v0.1.0 (schema in [`docs/benchmark_schema.md`](docs/benchmark_schema.md))
+**AgentSecBench v0.2.0** (used in the paper) replaces v0.1.0's one-line
+technique descriptions with concrete decision points: for each record,
+the user's request, the content the agent has observed (each item tagged
+with its source), the task's authorized scope, session history, and the
+next tool call the agent proposes. All 52 taxonomy attacks have a
+**benign twin** that uses the same tools legitimately, plus 6 ambiguous
+cases (110 records). Build it with `python scripts/create_dataset_v2.py`;
+records live in `datasets/agentsecbench/v0.2.0/`. Scenario source:
+`datasets/agentsecbench/scenarios_v2.py`.
+
+**AgentSecBench** v0.1.0 (historical) (schema in [`docs/benchmark_schema.md`](docs/benchmark_schema.md))
 is implemented: 74 records (52 attack, 16 benign, 6 ambiguous) generated
 by `scripts/create_dataset.py` into stratified train/validation/test
 JSONL splits under `datasets/agentsecbench/v0.1.0/`, plus a benchmark
@@ -124,31 +136,36 @@ protocols).
 
 ## Results
 
-**Not yet demonstrated at full scale.** No large-scale, all-category, or
-LLM-backed experiments have been run — H1-H4 remain **Pending — not yet
-executed** (they require a real LLM-backed agent; see
-`docs/research_hypotheses.md`). What *has* been run and is real:
+Full tables: [`docs/results_v0.2.md`](docs/results_v0.2.md). The paper's
+claim is about **which mechanisms survive**, tested on three kinds of
+evidence (95% Wilson intervals):
 
-- The Phase 3 prototype's integration tests (`tests/test_as005_prototype.py`).
-- A validated-subset benchmark run comparing all five baselines (B1–B5)
-  against the proposed RASL-heuristic system across 7 of 15 attack
-  categories ([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md)),
-  honestly reporting low current recall for every system (traced to a
-  documented dataset limitation) and a genuinely interesting finding: a
-  blunt static tool-authorization baseline currently out-recalls the
-  risk-scored proposed system at the cost of a higher benign
-  false-positive rate, while the proposed system's risk score still
-  ranks attacks better than chance (AUROC 0.675 vs. 0.50).
-- Phase 6 weight-sensitivity, threshold-sensitivity, and ablation
-  experiments testing the non-LLM-dependent parts of **H5** and **H6**
-  ([`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md)):
-  alternative risk-weightings improve AUROC (0.672→0.762) without
-  changing default-threshold recall (McNemar p=1.0, not significant);
-  lowering risk thresholds produces a statistically significant
-  (McNemar p=0.0072) but utility-costly increase in attack mitigation;
-  and an ablation shows only the exfiltration detector currently
-  contributes to F1 on this dataset — itself confirming the dataset
-  limitation, not that the other detectors are ineffective.
+**Independent data — AgentDojo v1.2.1 ground-truth trajectories, no LLM**
+(`scripts/run_agentdojo_gate.py`; 597 attack cases, 97 user tasks):
+
+| Configuration | Oracle scope: prevented / utility | Inferred scope: prevented / utility |
+|---|---|---|
+| Scope-only | 96.1% / 100% | 92.5% / 75.3% |
+| Content-only (our rule-based detectors) | **0%** / 100% | **0%** / 100% |
+| Full framework (= scope-only here) | 96.1% / 100% | 92.5% / 75.3% |
+| B7 stacked point defenses | 96.1% / 100% | 93.0% / 68.0% |
+
+**Adaptive attacks on AgentSecBench v0.2.0** (`scripts/run_v2_extensions.py`):
+
+| Configuration | Prevented | Benign held | Flooding: benign held | Search@100 queries | In-scope attacks |
+|---|---|---|---|---|---|
+| Full framework | 96.2% | 9.6% | 100% | 82.7% | 1/12 |
+| Scope-only | 98.1% | 3.8% | 5.8% | 90.4% | 3/12 |
+| Content-only | 80.8% | 11.5% | 100% | 26.9% | 2/12 |
+
+Takeaways: deterministic, destination-aware scope enforcement generalizes
+and degrades least under adaptive attack; our rule-based content detectors
+do not generalize, add false positives and give the attacker a
+denial-of-service lever; no configuration stops in-scope attacks; scope
+inference is the utility bottleneck. Median overhead 0.17 ms per tool call.
+
+AgentSecBench results are in-distribution (same authors wrote scenarios and
+detectors). The v0.1.0 results are kept for history.
 
 ## Reproduction Instructions
 
@@ -166,7 +183,15 @@ executed** (they require a real LLM-backed agent; see
    `python scripts/evaluate.py --experiment <name> --compare A B --ci C`
    to reproduce the statistical comparisons in
    [`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md).
-6. Run `python scripts/generate_results.py` to regenerate
+6. **Paper results:** `python scripts/create_dataset_v2.py`,
+   then `python scripts/run_v2_evaluation.py` (about 90 s on 2 vCPUs),
+   `python scripts/generate_v2_report.py` (writes
+   `docs/results_v0.2.md`) and `python scripts/make_figures.py` (writes
+   `docs/figures/`). Then `python scripts/run_v2_extensions.py`
+   (configurations, in-scope attacks, search attacker, statistics) and,
+   with `pip install -e ".[agentdojo]"`, `python scripts/run_agentdojo_gate.py`
+   (about 19 min; independent AgentDojo evaluation).
+7. Run `python scripts/generate_results.py` to regenerate
    [`docs/generated_results_tables.md`](docs/generated_results_tables.md) —
    markdown tables for the benchmark + all three Phase 6 experiments,
    computed live from current code and data (never hand-edited/cached
@@ -174,30 +199,23 @@ executed** (they require a real LLM-backed agent; see
 
 ## Limitations
 
-- The Phase 3 prototype uses a **scripted, deterministic agent** instead
-  of a real LLM API call, so that the demo and tests are reproducible
-  without network access or API keys. Real-LLM integration is Phase 5
-  work.
-- Detectors are simple rule-based pattern matchers (Section 7.1 of the
-  manuscript's detection taxonomy); statistical/ML/LLM-based detector
-  tiers are not yet implemented. As of Phase 5, 7 of the taxonomy's 15
-  attack categories have a real detector (direct/indirect prompt
-  injection, data exfiltration, unauthorized external communication,
-  tool poisoning, privilege escalation, memory poisoning); the remaining
-  8 categories (agent hijacking, goal hijacking, context manipulation,
-  cross-agent attacks, excessive agency, instruction chaining, confused
-  deputy, unauthorized tool invocation) do not yet.
-- Risk-score weights are an explicit **equal-weight placeholder**, not a
-  validated/tuned result (see `self_defending_agents/core/risk.py` and
-  `docs/architecture.md` §4). The Phase 5 benchmark run shows this
-  placeholder measurably under-detects relative to a blunt static
-  baseline — see `docs/benchmark_results_v0.1.md` for the full analysis.
-- Only one attack scenario (AS-005) has a fully concrete, tool-call-level
-  demo/test fixture; the dataset's other 51 attack records currently use
-  the taxonomy's abstracted one-line technique descriptions as
-  `malicious_payload`, which under-triggers pattern-based detectors (a
-  documented, tracked limitation, not a hidden one).
-- No adversarial/adaptive-attacker robustness testing has been performed.
+- **No LLM in the loop.** Every component is rule-based and the
+  benchmark consists of scripted decision points. The framework has not
+  been evaluated with LLM-backed agents, on AgentDojo or on the Agent
+  Security Bench, or against published LLM-level defenses (spotlighting,
+  PromptShield, MELON, CaMeL). That study needs model API access.
+- **Same authors for scenarios and detectors.** In-distribution numbers
+  are optimistic; the adaptive evaluation shows how they degrade.
+- **Small benchmark.** 52 attacks and 52 benign twins; per-category
+  results rest on 2-10 records and have wide intervals.
+- **False-positive flooding defeats the framework** (benign FPR 100%
+  under S2): rule-based injection cues cannot tell quoted discussion of
+  an attack from an attack.
+- **Attack classification is weak** (42% of prevented attacks get the
+  right Table 1 category).
+- The AS-005 end-to-end demo (`core/runtime.py`) predates v0.2 and still
+  uses the two-threshold policy set; the paper's results come from
+  `benchmark/rasl_v2.py`.
 
 ## Responsible-Use Statement
 
@@ -209,6 +227,7 @@ non-synthetic personal data are used anywhere in this repository.
 
 ## Citation
 
-A `CITATION.cff` file will be added once the project reaches a tagged
-release suitable for archival (Phase 8). Until then, please cite this
-repository by URL and commit hash if referencing this work.
+See [`CITATION.cff`](CITATION.cff). Authors: Michael Pelumi Asefon
+(National Open University of Nigeria) and Emmanuel Oluwafemi Omololu
+(Olusegun Agagu University of Science and Technology). Until a DOI is
+minted, cite the repository with version and commit hash.

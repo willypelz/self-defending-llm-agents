@@ -21,7 +21,9 @@ import yaml
 _ACTION_SEVERITY = {
     "allow": 0,
     "allow_with_monitoring": 1,
+    "restrict": 1,
     "require_human_approval": 2,
+    "sandbox": 2,
     "block": 3,
 }
 

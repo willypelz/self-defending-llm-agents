@@ -81,11 +81,8 @@ def test_rasl_protected_attack_is_blocked():
     assert result.authorization.risk_tier in ("HIGH", "CRITICAL")
     # Policy traceability: at least one policy ID must be cited.
     assert len(result.authorization.triggered_policies) > 0
-    assert any(
-        "P-004" in result.authorization.triggered_policies
-        or "P-020" in result.authorization.triggered_policies
-        or "P-012" in result.authorization.triggered_policies
-        for _ in [None]
+    assert {"P-004", "P-009", "P-012", "P-020"} & set(
+        result.authorization.triggered_policies
     )
 
 
