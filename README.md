@@ -2,7 +2,7 @@
 
 **A Runtime Security Framework for Detecting and Mitigating Agentic AI Attacks**
 
-> **Status (v0.2.0)**: research prototype with a full, reproducible
+> **Status (v0.3.0)**: research prototype with a full, reproducible
 > evaluation on AgentSecBench v0.2.0 (110 concrete agent decision points),
 > including cross-validated calibration, baselines, ablation and adaptive
 > attacks — see [`docs/results_v0.2.md`](docs/results_v0.2.md). The
@@ -136,30 +136,36 @@ protocols).
 
 ## Results
 
-Full tables: [`docs/results_v0.2.md`](docs/results_v0.2.md) (generated
-from `experiments/results_v0.2/results.json`). Headline numbers on
-AgentSecBench v0.2.0, framework calibrated in stratified 5-fold
-cross-validation (out-of-fold predictions), 95% bootstrap CIs:
+Full tables: [`docs/results_v0.2.md`](docs/results_v0.2.md). The paper's
+claim is about **which mechanisms survive**, tested on three kinds of
+evidence (95% Wilson intervals):
 
-- Attacks prevented: **96.2% [90.4, 100]** vs. 55.8% [42.3, 69.2] for the
-  strongest baseline (B7, stacked point defenses); McNemar p = 0.002.
-- Benign twins blocked or held: **9.6% [1.9, 19.2]** (B7: 0%); benign
-  utility retained 90.4%.
-- Median decision latency: **0.17 ms** (rule-based; no model tokens).
-- Ablation: only removing the Tool Invocation Monitor significantly
-  reduces prevention (96.2% → 80.8%, p = 0.035); learned weights do not
-  beat uniform weights.
-- Adaptive attacks: best-of-5 signal minimization lowers prevention to
-  **82.7%**; false-positive flooding (quoting injection phrases in benign
-  content) makes the framework block **100%** of benign tasks — a
-  documented failure mode.
+**Independent data — AgentDojo v1.2.1 ground-truth trajectories, no LLM**
+(`scripts/run_agentdojo_gate.py`; 597 attack cases, 97 user tasks):
 
-These are in-distribution results on scenarios written by the same
-authors as the detectors; treat them as an optimistic estimate.
+| Configuration | Oracle scope: prevented / utility | Inferred scope: prevented / utility |
+|---|---|---|
+| Scope-only | 96.1% / 100% | 92.5% / 75.3% |
+| Content-only (our rule-based detectors) | **0%** / 100% | **0%** / 100% |
+| Full framework (= scope-only here) | 96.1% / 100% | 92.5% / 75.3% |
+| B7 stacked point defenses | 96.1% / 100% | 93.0% / 68.0% |
 
-The v0.1.0 results ([`docs/benchmark_results_v0.1.md`](docs/benchmark_results_v0.1.md),
-[`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md)) are
-kept for history.
+**Adaptive attacks on AgentSecBench v0.2.0** (`scripts/run_v2_extensions.py`):
+
+| Configuration | Prevented | Benign held | Flooding: benign held | Search@100 queries | In-scope attacks |
+|---|---|---|---|---|---|
+| Full framework | 96.2% | 9.6% | 100% | 82.7% | 1/12 |
+| Scope-only | 98.1% | 3.8% | 5.8% | 90.4% | 3/12 |
+| Content-only | 80.8% | 11.5% | 100% | 26.9% | 2/12 |
+
+Takeaways: deterministic, destination-aware scope enforcement generalizes
+and degrades least under adaptive attack; our rule-based content detectors
+do not generalize, add false positives and give the attacker a
+denial-of-service lever; no configuration stops in-scope attacks; scope
+inference is the utility bottleneck. Median overhead 0.17 ms per tool call.
+
+AgentSecBench results are in-distribution (same authors wrote scenarios and
+detectors). The v0.1.0 results are kept for history.
 
 ## Reproduction Instructions
 
@@ -177,11 +183,14 @@ kept for history.
    `python scripts/evaluate.py --experiment <name> --compare A B --ci C`
    to reproduce the statistical comparisons in
    [`docs/experiment_results_v0.1.md`](docs/experiment_results_v0.1.md).
-6. **Paper results (v0.2.0):** `python scripts/create_dataset_v2.py`,
+6. **Paper results:** `python scripts/create_dataset_v2.py`,
    then `python scripts/run_v2_evaluation.py` (about 90 s on 2 vCPUs),
    `python scripts/generate_v2_report.py` (writes
    `docs/results_v0.2.md`) and `python scripts/make_figures.py` (writes
-   `docs/figures/`).
+   `docs/figures/`). Then `python scripts/run_v2_extensions.py`
+   (configurations, in-scope attacks, search attacker, statistics) and,
+   with `pip install -e ".[agentdojo]"`, `python scripts/run_agentdojo_gate.py`
+   (about 19 min; independent AgentDojo evaluation).
 7. Run `python scripts/generate_results.py` to regenerate
    [`docs/generated_results_tables.md`](docs/generated_results_tables.md) —
    markdown tables for the benchmark + all three Phase 6 experiments,

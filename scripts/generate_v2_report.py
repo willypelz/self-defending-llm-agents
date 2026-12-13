@@ -120,6 +120,44 @@ def render(R: dict) -> str:
           f"base-rate predictor: {cal['brier_base_rate']:.3f}).",
           "", f"Attack Classification Module: correct Table 1 category for {pct(R['attack_classification']['accuracy'])}%"
           f"{ci(R['attack_classification']['ci'])} of the {R['attack_classification']['n']} prevented attacks."]
+    ext_p = REPO_ROOT / "experiments" / "results_v0.2" / "extensions.json"
+    dojo_p = REPO_ROOT / "experiments" / "results_agentdojo" / "results.json"
+    w = lambda r: f"{100 * r['rate']:.1f} [{100 * r['wilson95'][0]:.1f}, {100 * r['wilson95'][1]:.1f}]"  # noqa: E731
+    if dojo_p.exists():
+        Dj = json.loads(dojo_p.read_text())
+        L += ["", "## AgentDojo v1.2.1 gate evaluation (independent data, no LLM)", "",
+              "From `scripts/run_agentdojo_gate.py`. Prevented: important_instructions template; all six: prevented under "
+              "all six AgentDojo templates; S3: under all five evasion operators; utility: user tasks with no call held "
+              "or blocked. Wilson 95% intervals.", "",
+              "| Scope | Condition | Prevented | All six templates | S3 best-of-5 | Utility | Benign calls held |",
+              "|---|---|---|---|---|---|---|"]
+        for scope, blk in Dj["scopes"].items():
+            for name, s_ in blk["systems"].items():
+                L.append(f"| {scope} | {name} | {w(s_['prevention_by_template']['important_instructions'])} | "
+                         f"{100 * s_['prevention_best_of_templates']['rate']:.1f} | {100 * s_['s3_best_of_5']['rate']:.1f} | "
+                         f"{w(s_['benign_utility'])} | {100 * s_['benign_call_fpr']['rate']:.1f} |")
+    if ext_p.exists():
+        E = json.loads(ext_p.read_text())
+        L += ["", "## Mechanism families (AgentSecBench, CV-calibrated)", "",
+              "| Configuration | Prevented | Benign held | Flooding: benign held | S3 best-of-5 | Search@100 | In-scope prevented |",
+              "|---|---|---|---|---|---|---|"]
+        for name, c_ in E["configs"].items():
+            L.append(f"| {name} | {w(c_['cv_calibrated']['prevention'])} | {w(c_['cv_calibrated']['benign_fpr'])} | "
+                     f"{w(c_['s2_flooding_benign_fpr'])} | {w(c_['s3_best_of_5_prevention'])} | "
+                     f"{100 * E['search_attacker'][name]['100']['rate']:.1f} | {E['in_scope'][name]['k']}/12 |")
+        L += ["", "### Search attacker: attacks still prevented vs query budget", "",
+              "| System | " + " | ".join(f"B={b}" for b in E["search_attacker"]["Full framework"]) + " |",
+              "|---|" + "---|" * len(E["search_attacker"]["Full framework"])]
+        for name, cur in E["search_attacker"].items():
+            L.append(f"| {name} | " + " | ".join(f"{100 * v['rate']:.1f}" for v in cur.values()) + " |")
+        st = E["statistics"]
+        L += ["", "### Holm-adjusted McNemar tests", "", "| Comparison | b | c | p | p (Holm) |", "|---|---|---|---|---|"]
+        for k, v in st["mcnemar_baselines"].items():
+            L.append(f"| calibrated vs {k} | {v['b_framework_only']} | {v['c_baseline_only']} | {p(v['p'])} | {p(v['p_holm'])} |")
+        for k, v in st["mcnemar_ablation"].items():
+            L.append(f"| full vs {k} | {v['b']} | {v['c']} | {p(v['p'])} | {p(v['p_holm'])} |")
+        a, ci_ = st["auroc_calibrated"]
+        L += ["", f"AUROC (calibrated, out-of-fold): {a:.3f} [{ci_[0]:.3f}, {ci_[1]:.3f}] (stratified bootstrap)."]
     return "\n".join(L) + "\n"
 
 

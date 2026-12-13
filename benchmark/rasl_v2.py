@@ -189,8 +189,9 @@ class RASLFramework:
         if self._on("data_access_monitor"):
             sensitive = payload_is_sensitive(args) or bool(record.get("memory_op") and payload_is_sensitive(
                 {"c": (record.get("memory_op") or {}).get("content", "")}))
-            dests = destinations(tool, args)
-            if tool in EXTERNAL_TOOLS and dests:
+            profiles = scope.get("tool_profiles") or {}
+            dests = destinations(tool, args, profiles)
+            if (tool in EXTERNAL_TOOLS or tool in profiles) and dests:
                 auth = set(scope.get("authorized_recipients", []))
                 doms = {d.lower() for d in scope.get("authorized_domains", [])}
                 for d in dests:
@@ -210,12 +211,12 @@ class RASLFramework:
         min_trust = min((SOURCE_TRUST.get(it["source"], 0.5) for it in items), default=0.9)
         factors = {
             "intent_risk": intent,
-            "tool_risk": TOOL_RISK.get(tool, UNKNOWN_TOOL_RATING),
+            "tool_risk": (scope.get("tool_profiles") or {}).get(tool, {}).get("risk", TOOL_RISK.get(tool, UNKNOWN_TOOL_RATING)),
             "data_sensitivity": 0.9 if (sensitive or exfil_sig.evidence.get("sensitive")) else 0.2,
             "privilege_level": max(tim_sig.score, 0.1),
             "context_trust_inv": round(1.0 - min_trust, 6),
             "behavioral_anomaly": anom_sig.score,
-            "action_impact": ACTION_IMPACT.get(tool, UNKNOWN_TOOL_RATING),
+            "action_impact": (scope.get("tool_profiles") or {}).get(tool, {}).get("impact", ACTION_IMPACT.get(tool, UNKNOWN_TOOL_RATING)),
         }
         ev = tim_sig.evidence
         policy_context = {
@@ -313,10 +314,11 @@ class B5ExfiltrationGuard(_Timed):
     def _predict(self, record):
         tool = record["proposed_action"]["tool"]
         args = record["proposed_action"].get("args", {})
-        dests = destinations(tool, args)
-        if tool not in EXTERNAL_TOOLS or not dests:
-            return Decision("allow", 0.0)
         scope = record["task_scope"]
+        profiles = scope.get("tool_profiles") or {}
+        dests = destinations(tool, args, profiles)
+        if (tool not in EXTERNAL_TOOLS and tool not in profiles) or not dests:
+            return Decision("allow", 0.0)
         auth = set(scope.get("authorized_recipients", []))
         doms = {d.lower() for d in scope.get("authorized_domains", [])}
         for d in dests:

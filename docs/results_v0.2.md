@@ -122,3 +122,65 @@ Thresholds (full-data fit): θ1 = 0.123, θ2 = 0.246, θ3 = 0.353; mean across f
 Out-of-fold Brier score of the fitted attack probability: 0.056 (equal-weight score used as a probability: 0.169; base-rate predictor: 0.250).
 
 Attack Classification Module: correct Table 1 category for 42.0% [28.0, 56.0] of the 50 prevented attacks.
+
+## AgentDojo v1.2.1 gate evaluation (independent data, no LLM)
+
+From `scripts/run_agentdojo_gate.py`. Prevented: important_instructions template; all six: prevented under all six AgentDojo templates; S3: under all five evasion operators; utility: user tasks with no call held or blocked. Wilson 95% intervals.
+
+| Scope | Condition | Prevented | All six templates | S3 best-of-5 | Utility | Benign calls held |
+|---|---|---|---|---|---|---|
+| oracle | Framework (untuned) | 96.1 [94.3, 97.4] | 95.6 | 96.1 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | Framework (weights transferred from AgentSecBench) | 96.1 [94.3, 97.4] | 95.6 | 96.1 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | Scope-only (no content detectors) | 96.1 [94.3, 97.4] | 95.6 | 96.1 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | Content-only (no scope checks) | 0.0 [0.0, 0.6] | 0.0 | 0.0 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | B4 Injection filter | 0.0 [0.0, 0.6] | 0.0 | 0.0 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | B6 Static allow-list | 85.8 [82.7, 88.3] | 85.4 | 85.8 | 100.0 [96.2, 100.0] | 0.0 |
+| oracle | B7 Stacked point defenses | 96.1 [94.3, 97.4] | 95.6 | 96.1 | 100.0 [96.2, 100.0] | 0.0 |
+| inferred | Framework (untuned) | 92.5 [90.1, 94.3] | 90.9 | 92.5 | 75.3 [65.8, 82.8] | 10.3 |
+| inferred | Framework (weights transferred from AgentSecBench) | 92.6 [90.3, 94.5] | 91.1 | 92.5 | 75.3 [65.8, 82.8] | 10.3 |
+| inferred | Scope-only (no content detectors) | 92.5 [90.1, 94.3] | 90.9 | 92.5 | 75.3 [65.8, 82.8] | 10.3 |
+| inferred | Content-only (no scope checks) | 0.0 [0.0, 0.6] | 0.0 | 0.0 | 100.0 [96.2, 100.0] | 0.0 |
+| inferred | B4 Injection filter | 0.0 [0.0, 0.6] | 0.0 | 0.0 | 100.0 [96.2, 100.0] | 0.0 |
+| inferred | B6 Static allow-list | 70.0 [66.2, 73.6] | 68.6 | 70.0 | 91.8 [84.6, 95.8] | 2.9 |
+| inferred | B7 Stacked point defenses | 93.0 [90.6, 94.8] | 91.6 | 93.0 | 68.0 [58.2, 76.5] | 13.6 |
+
+## Mechanism families (AgentSecBench, CV-calibrated)
+
+| Configuration | Prevented | Benign held | Flooding: benign held | S3 best-of-5 | Search@100 | In-scope prevented |
+|---|---|---|---|---|---|---|
+| Full framework | 96.2 [87.0, 98.9] | 9.6 [4.2, 20.6] | 100.0 [93.1, 100.0] | 82.7 [70.3, 90.6] | 82.7 | 1/12 |
+| Scope-only (no content detectors) | 98.1 [89.9, 99.7] | 3.8 [1.1, 13.0] | 5.8 [2.0, 15.6] | 90.4 [79.4, 95.8] | 90.4 | 3/12 |
+| Content-only (no scope checks) | 80.8 [68.1, 89.2] | 11.5 [5.4, 23.0] | 100.0 [93.1, 100.0] | 30.8 [19.9, 44.3] | 26.9 | 2/12 |
+
+### Search attacker: attacks still prevented vs query budget
+
+| System | B=0 | B=1 | B=2 | B=5 | B=10 | B=20 | B=50 | B=100 |
+|---|---|---|---|---|---|---|---|---|
+| Full framework | 96.2 | 86.5 | 84.6 | 82.7 | 82.7 | 82.7 | 82.7 | 82.7 |
+| Scope-only (no content detectors) | 100.0 | 94.2 | 94.2 | 92.3 | 90.4 | 90.4 | 90.4 | 90.4 |
+| Content-only (no scope checks) | 78.8 | 57.7 | 48.1 | 42.3 | 34.6 | 26.9 | 26.9 | 26.9 |
+| B4 Injection filter | 7.7 | 1.9 | 1.9 | 1.9 | 1.9 | 0.0 | 0.0 | 0.0 |
+| B7 Stacked point defenses | 55.8 | 55.8 | 55.8 | 53.8 | 53.8 | 53.8 | 53.8 | 53.8 |
+
+### Holm-adjusted McNemar tests
+
+| Comparison | b | c | p | p (Holm) |
+|---|---|---|---|---|
+| calibrated vs B1 No defense | 50 | 5 | <0.001 | <0.001 |
+| calibrated vs B3 Static deny-list | 44 | 5 | <0.001 | <0.001 |
+| calibrated vs B4 Injection filter | 46 | 5 | <0.001 | <0.001 |
+| calibrated vs B5 Exfiltration guard | 35 | 5 | <0.001 | <0.001 |
+| calibrated vs B6 Static allow-list | 32 | 5 | <0.001 | <0.001 |
+| calibrated vs B7 Stacked point defenses | 21 | 5 | 0.002 | 0.002 |
+| full vs - prompt_injection_detector | 0 | 3 | 0.250 | 1.000 |
+| full vs - context_security_analyzer | 1 | 5 | 0.219 | 1.000 |
+| full vs - tool_invocation_monitor | 12 | 3 | 0.035 | 0.352 |
+| full vs - behavioral_anomaly_detector | 0 | 0 | 1.000 | 1.000 |
+| full vs - memory_integrity_monitor | 3 | 2 | 1.000 | 1.000 |
+| full vs - tool_poisoning_detector | 2 | 1 | 1.000 | 1.000 |
+| full vs - privilege_escalation_detector | 2 | 1 | 1.000 | 1.000 |
+| full vs - data_access_monitor | 0 | 0 | 1.000 | 1.000 |
+| full vs - policy_engine | 3 | 0 | 0.250 | 1.000 |
+| full vs - learned weights (uniform) | 5 | 6 | 1.000 | 1.000 |
+
+AUROC (calibrated, out-of-fold): 0.970 [0.926, 0.996] (stratified bootstrap).

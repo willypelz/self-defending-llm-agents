@@ -11,3 +11,4 @@ dist/
 self_defending_llm_agents.egg-info/
 .DS_Store
 _xfer.tgz
+Manuscript*.docx

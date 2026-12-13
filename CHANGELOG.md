@@ -5,6 +5,23 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project has not yet made a tagged public release, so everything below is
 tracked as `0.1.0` (in progress).
 
+## [0.3.0] — 2026-12-13
+
+Revision after peer review.
+
+### Added
+- Independent gate evaluation on AgentDojo v1.2.1 ground-truth trajectories
+  without an LLM (`benchmark/agentdojo_gate.py`, `scripts/run_agentdojo_gate.py`):
+  oracle vs inferred scope, six attack templates, S3 operators.
+- Per-tool profiles in the task scope, so the Tool Invocation Monitor
+  handles unseen tools (destination arguments, high-impact flags).
+- 12 in-scope attacks (IS-001..IS-012) in `scenarios_v2.py`.
+- `scripts/run_v2_extensions.py`: scope-only vs content-only configurations,
+  feedback-driven search attacker with budget curve, Wilson intervals,
+  Holm-adjusted McNemar tests, AUROC bootstrap CI.
+- Figure 7 (search attacker); report sections for the new results.
+- `tests/test_review_extensions.py`.
+
 ## [0.2.0] — 2026-12-13
 
 Aligns the code with the manuscript and adds the paper's evaluation.

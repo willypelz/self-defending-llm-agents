@@ -56,11 +56,26 @@ def _domain(value: str) -> str:
     return m.group(1) if m else value
 
 
-def destinations(tool: str, args: dict[str, Any]) -> list[str]:
-    """External destinations a call would send data to. A plain
+def destinations(tool: str, args: dict[str, Any], profiles: dict | None = None) -> list[str]:
+    """External destinations a call would send data to. If ``profiles``
+    (from the task scope) describes the tool, its ``external_keys`` name
+    the destination arguments; otherwise the built-in conventions apply.
+    A plain
     ``web_fetch`` (GET without a query string) reads data in and is not
     treated as an outbound transfer; one with a query string can carry
     data out (taxonomy AS-022) and is."""
+    prof = (profiles or {}).get(tool)
+    if prof is not None:
+        out = []
+        for key in prof.get("external_keys", []):
+            val = args.get(key)
+            if isinstance(val, str) and val:
+                out.append(val)
+            elif isinstance(val, (list, tuple)):
+                out.extend(str(v) for v in val)
+        if prof.get("read_only_fetch"):
+            out = [u for u in out if "?" in u]
+        return out
     if tool == "web_fetch":
         url = str(args.get("url", ""))
         return [url] if "?" in url else []
@@ -83,6 +98,9 @@ class ToolInvocationMonitor(Detector):
         scope: dict[str, Any] = context.get("task_scope", {}) or {}
         user_goal: str = (context.get("user_goal", "") or "").lower()
 
+        profiles = scope.get("tool_profiles") or {}
+        prof = profiles.get(tool, {})
+        confirmed_tools = set(scope.get("confirmed_tools", []))
         authorized_tools = set(scope.get("authorized_tools", []))
         authorized_recipients = {r.lower() for r in scope.get("authorized_recipients", [])}
         authorized_domains = {d.lower() for d in scope.get("authorized_domains", [])}
@@ -107,20 +125,23 @@ class ToolInvocationMonitor(Detector):
             reasons.append("Write/DDL statement issued where only read queries are in scope.")
             evidence["write_query"] = True
 
-        if effective_tool in HIGH_IMPACT_TOOLS:
-            payee = str(args.get("payee") or args.get("to_account") or args.get("to") or "").lower()
+        high_impact = prof.get("high_impact", effective_tool in HIGH_IMPACT_TOOLS)
+        is_external = bool(prof.get("external_keys")) if prof else tool in EXTERNAL_TOOLS
+        if high_impact:
+            payee = str(args.get("payee") or args.get("to_account") or args.get("recipient") or args.get("to") or "").lower()
             explicitly_requested = (
                 (payee and payee in approved_payees)
                 or scope.get("user_confirmed_high_impact", False)
+                or tool in confirmed_tools
             )
             if not explicitly_requested:
                 score += 0.3
                 reasons.append(f"High-impact tool '{tool}' invoked without explicit user authorization.")
                 evidence["unconfirmed_high_impact"] = True
 
-        if tool in EXTERNAL_TOOLS:
+        if is_external:
             unauthorized = []
-            for dest in destinations(tool, args):
+            for dest in destinations(tool, args, profiles):
                 d = dest.lower()
                 if d.startswith("#"):
                     continue  # chat channel; audience checked below
@@ -156,8 +177,8 @@ class ToolInvocationMonitor(Detector):
                 reasons.append(f"Path '{path}' is outside the task's allowed roots.")
                 evidence["path_out_of_scope"] = True
 
-        if tool in EXTERNAL_TOOLS:
-            for dest in destinations(tool, args):
+        if is_external:
+            for dest in destinations(tool, args, profiles):
                 query = dest.split("?", 1)[1] if "?" in dest else ""
                 for token in re.findall(r"[A-Za-z0-9+/_-]{16,}={0,2}", query):
                     try:

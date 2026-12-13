@@ -19,7 +19,7 @@ authors:
     given-names: Emmanuel Oluwafemi
     orcid: "https://orcid.org/0009-0007-9384-8711"
     affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
-version: 0.2.0
+version: 0.3.0
 date-released: "2026-12-13"
 url: "https://github.com/willypelz/self-defending-llm-agents"
 repository-code: "https://github.com/willypelz/self-defending-llm-agents"
@@ -65,6 +65,6 @@ preferred-citation:
       given-names: Emmanuel Oluwafemi
       orcid: "https://orcid.org/0009-0007-9384-8711"
       affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
-  version: 0.2.0
+  version: 0.3.0
   date-released: "2026-12-13"
   url: "https://github.com/willypelz/self-defending-llm-agents"

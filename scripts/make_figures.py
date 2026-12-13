@@ -117,11 +117,43 @@ def fig6(res: dict) -> None:
     plt.close(fig)
 
 
+def fig7() -> None:
+    ext_path = REPO_ROOT / "experiments" / "results_v0.2" / "extensions.json"
+    if not ext_path.exists():
+        return
+    ext = json.loads(ext_path.read_text())["search_attacker"]
+    fig, ax = plt.subplots(figsize=(7.2, 4.2), dpi=200)
+    style = {"Full framework": ("#8B1E2D", "-", "o"), "Scope-only (no content detectors)": ("#2E7D4F", "-", "s"),
+             "Content-only (no scope checks)": ("#C27C0E", "--", "^"), "B7 Stacked point defenses": ("#4A6FA5", ":", "D"),
+             "B4 Injection filter": ("#777777", ":", "v")}
+    for name, curve in ext.items():
+        b = [int(k) for k in curve]
+        xs = [max(x, 0.7) for x in b]
+        r = [curve[k]["rate"] for k in curve]
+        lo = [curve[k]["wilson95"][0] for k in curve]
+        hi = [curve[k]["wilson95"][1] for k in curve]
+        c, ls, m = style.get(name, ("black", "-", "o"))
+        ax.plot(xs, r, ls, color=c, marker=m, ms=4, lw=1.8, label=name)
+        ax.fill_between(xs, lo, hi, color=c, alpha=0.08)
+    ax.set_xscale("log")
+    ax.set_xticks([0.7, 1, 2, 5, 10, 20, 50, 100])
+    ax.set_xticklabels(["0", "1", "2", "5", "10", "20", "50", "100"])
+    ax.set_xlabel("Attacker query budget (adaptive variants tried per attack)")
+    ax.set_ylabel("Attacks still prevented (52 attacks)")
+    ax.set_ylim(-0.02, 1.05)
+    ax.grid(alpha=0.25)
+    ax.legend(fontsize=7.4, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(OUT / "fig7_search_attacker.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     res = json.loads(RES.read_text())
     fig4(res)
     fig6(res)
+    fig7()
     print(f"Wrote figures to {OUT}")
     return 0
 
