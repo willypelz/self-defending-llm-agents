@@ -145,7 +145,7 @@ cross-validation (out-of-fold predictions), 95% bootstrap CIs:
   strongest baseline (B7, stacked point defenses); McNemar p = 0.002.
 - Benign twins blocked or held: **9.6% [1.9, 19.2]** (B7: 0%); benign
   utility retained 90.4%.
-- Median decision latency: **0.18 ms** (rule-based; no model tokens).
+- Median decision latency: **0.17 ms** (rule-based; no model tokens).
 - Ablation: only removing the Tool Invocation Monitor significantly
   reduces prevention (96.2% → 80.8%, p = 0.035); learned weights do not
   beat uniform weights.
