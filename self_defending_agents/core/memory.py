@@ -83,6 +83,10 @@ class MemoryStore:
             )
         return MemoryValidationResult(allowed=True, signal_score=signal.score)
 
-    def get(self, key: str) -> str | None:
+    def get(self, key: str, requesting_session_id: str) -> str | None:
+        """Read a memory value only after applying cross-session validation."""
+        read_result = self.read(key, requesting_session_id)
+        if not read_result.allowed:
+            return None
         record = self._records.get(key)
         return record.value if record else None

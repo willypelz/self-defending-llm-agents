@@ -63,7 +63,9 @@ DISPLAY_NAMES = {
 }
 
 
-def _run_benchmark_systems(dataset_dir: str, split: str) -> dict[str, BenchmarkReport]:
+def _run_benchmark_systems(
+    dataset_dir: str, split: str
+) -> tuple[dict[str, BenchmarkReport], list[str]]:
     """Re-run the exact scoring logic of scripts/run_benchmark.py and
     return {system_name: BenchmarkReport}, so this table is always
     generated from live code + data, never a stale cached number."""
