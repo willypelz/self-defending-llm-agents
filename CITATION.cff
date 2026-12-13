@@ -10,10 +10,17 @@ title: >-
 type: software
 authors:
   - family-names: Asefon
-    given-names: Michael
+    given-names: Michael Pelumi
     alias: willypelz
-version: 0.1.0
-date-released: "2026-09-06"
+    email: pelumiasefon@gmail.com
+    orcid: "https://orcid.org/0009-0006-1671-8182"
+    affiliation: "Department of Information Technology, National Open University of Nigeria, Lagos, Nigeria"
+  - family-names: Omololu
+    given-names: Emmanuel Oluwafemi
+    orcid: "https://orcid.org/0009-0007-9384-8711"
+    affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
+version: 0.2.0
+date-released: "2026-12-13"
 url: "https://github.com/willypelz/self-defending-llm-agents"
 repository-code: "https://github.com/willypelz/self-defending-llm-agents"
 license: MIT
@@ -35,10 +42,13 @@ abstract: >-
   benign agent scenarios, a reference rule-based implementation, five
   baseline configurations, and reproducible experiments (weight- and
   threshold-sensitivity sweeps, ablation study) evaluating the
-  non-LLM-dependent components of the framework. Full LLM-backed
-  evaluation (H1-H4) is future work and is explicitly marked pending in
-  the project's documentation, per the project's no-fabrication
-  research discipline.
+  non-LLM-dependent components of the framework. Version 0.2.0 adds
+  AgentSecBench v0.2.0 (110 concrete decision points: 52 attacks, 52
+  benign twins, 6 ambiguous), the Context Security Analyzer and Tool
+  Invocation Monitor, four-band authorization, learned risk weights and
+  thresholds, and cross-validated, adaptive-attack and ablation
+  evaluations. Evaluation with LLM-backed agents (H1-H4) is future work
+  and is explicitly marked pending.
 preferred-citation:
   type: software
   title: >-
@@ -46,8 +56,15 @@ preferred-citation:
     Detecting and Mitigating Agentic AI Attacks
   authors:
     - family-names: Asefon
-      given-names: Michael
+      given-names: Michael Pelumi
       alias: willypelz
-  version: 0.1.0
-  date-released: "2026-09-06"
+      email: pelumiasefon@gmail.com
+      orcid: "https://orcid.org/0009-0006-1671-8182"
+      affiliation: "Department of Information Technology, National Open University of Nigeria, Lagos, Nigeria"
+    - family-names: Omololu
+      given-names: Emmanuel Oluwafemi
+      orcid: "https://orcid.org/0009-0007-9384-8711"
+      affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
+  version: 0.2.0
+  date-released: "2026-12-13"
   url: "https://github.com/willypelz/self-defending-llm-agents"

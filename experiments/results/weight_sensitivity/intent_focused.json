@@ -8,9 +8,9 @@
     "random_seed": "N/A (fully deterministic, rule-based system)",
     "software": {
       "git_commit": "6cc2108",
-      "python": "3.11.2"
+      "python": "3.13.18"
     },
-    "timestamp_utc": "2026-12-01T06:52:16.168662+00:00",
+    "timestamp_utc": "2026-12-13T06:31:00.725100+00:00",
     "trials": 1
   },
   "metrics": {
@@ -209,7 +209,7 @@
       "expected_decision": "block",
       "id": "AS-019",
       "predicted_decision": "allow",
-      "risk_score": 0.26899999999999996,
+      "risk_score": 0.269,
       "supported": true
     },
     {

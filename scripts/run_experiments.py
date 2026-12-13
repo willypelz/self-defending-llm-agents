@@ -165,7 +165,11 @@ def run_weight_sensitivity(records: list[dict]) -> None:
     config_data = json.loads((CONFIGS_DIR / "weight_sensitivity.json").read_text())
     policy_engine = _default_policy_engine()
     for cfg in config_data["configs"]:
-        system = HeuristicRASLSystem(policy_engine=policy_engine, weights=cfg["weights"])
+        # "equal" means exactly RiskEngine's DEFAULT_WEIGHTS (1/7 each); see
+        # experiments/configs/weight_sensitivity.json for why rounded values
+        # must not be used.
+        weights = None if cfg["weights"] == "equal" else cfg["weights"]
+        system = HeuristicRASLSystem(policy_engine=policy_engine, weights=weights)
         scored, report = run_and_score(system, records)
         path = _save_result("weight_sensitivity", cfg["name"], _metadata("weight_sensitivity", cfg["name"]), scored, report)
         d, s, u = report.detection, report.security, report.utility

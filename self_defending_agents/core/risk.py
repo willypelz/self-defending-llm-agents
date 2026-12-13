@@ -95,5 +95,10 @@ class RiskEngine:
     def assess(self, factors: RiskFactorValues) -> RiskAssessment:
         values = factors.as_dict()
         score = sum(self.weights[name] * values[name] for name in RISK_FACTORS)
-        score = max(0.0, min(1.0, score))
+        # Round to 6 decimals so that scores which are mathematically tied
+        # stay tied on every platform. Python 3.12 changed float sum() to
+        # compensated summation, which alters the last bits of the result;
+        # without rounding, AUROC (which credits ties with 0.5) differed
+        # between Python 3.10 (0.675) and 3.13 (0.672) for the same data.
+        score = round(max(0.0, min(1.0, score)), 6)
         return RiskAssessment(score=score, factors=values, weights=dict(self.weights))
