@@ -67,35 +67,39 @@ To cut cost:
 * Use `--per-suite-pairs 25` (100 attack pairs) for the pricier models.
 * Prompt caching cuts the cost of the repeated tool schemas, where the provider applies it.
 
-## 4. Pilot each model (about 28 episodes per defence)
+## 4. Pilot all three backbones (one command)
 
-Replace `<...>` with exact model ids from the provider's model list.
+The paper's backbones are fixed in `experiments/configs/backbones.json`:
+
+| Backbone | Model id | Key | Fallback if tool calling fails |
+|---|---|---|---|
+| openai | `gpt-6.2-sol` (reasoning effort low) | `OPENAI_API_KEY` | `gpt-6-luna` |
+| claude | `claude-sonnet-5-5` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
+| qwen | `Qwen/Qwen3.7-Plus` on Together | `TOGETHER_API_KEY` | `zai-org/GLM-5.3-Flash` |
 
 ```bash
-python scripts/run_agentdojo_live.py --provider openai    --model <openai-model-id> --preset pilot
-python scripts/run_agentdojo_live.py --provider anthropic --model <claude-model-id> --model-prose Claude --preset pilot
-python scripts/run_agentdojo_live.py --provider openai_compat --base-url https://api.together.xyz/v1 \
-    --api-key-env TOGETHER_API_KEY --model <open-weight-model-id> --model-prose Llama --preset pilot
-python scripts/analyze_agentdojo_live.py
+bash scripts/run_backbones.sh pilot            # all three, ~28 episodes per defence each
+bash scripts/run_backbones.sh pilot claude     # one backbone
+FALLBACK=1 bash scripts/run_backbones.sh pilot qwen   # the fallback model
 ```
 
-Check `experiments/results_agentdojo_live/summary.md`. Benign utility with no
-defence should be well above zero. If every episode errors, the key, model id or
-endpoint is wrong. For OpenAI reasoning models add `--reasoning-effort low`.
-The open-weight model must support native tool (function) calling on that endpoint.
+A backbone whose key is not set in the terminal is skipped. The OpenAI backbone also
+runs AgentDojo's tool filter. Check `experiments/results_agentdojo_live/summary.md`:
+benign utility with no defence should be well above zero, and the Errors column near
+zero. If a backbone errors on every episode, rerun it with `FALLBACK=1`.
+`--dry-run` on `run_agentdojo_live.py` prints the resolved configuration without any
+API call.
 
 ## 5. Paper run
 
-Pilot episodes are reused (resumable). Keep the Mac awake and run in the background:
+Pilot episodes are reused (runs resume), and the Mac is kept awake with `caffeinate`:
 
 ```bash
-caffeinate -i nohup python scripts/run_agentdojo_live.py --provider openai --model <openai-model-id> \
-    --preset paper --workers 4 > live_openai.log 2>&1 &
-tail -f live_openai.log
+bash scripts/run_backbones.sh paper
 ```
 
-Repeat for the other two models. Lower `--workers` if you hit rate limits. An
-interrupted run continues where it stopped when you rerun the same command.
+Lower the parallelism with `WORKERS=2 bash scripts/run_backbones.sh paper` if you hit
+rate limits. Logs are in `experiments/results_agentdojo_live/logs/`.
 
 ## 6. Summarise and hand back
 

@@ -117,6 +117,10 @@ def load_done(path: Path) -> set[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--backbone", default=None,
+                    help="openai | claude | qwen: take provider, model and endpoint from experiments/configs/backbones.json")
+    ap.add_argument("--fallback", action="store_true", help="with --backbone, use that backbone's fallback model")
+    ap.add_argument("--dry-run", action="store_true", help="print the resolved configuration and episode plan, then exit")
     ap.add_argument("--provider", choices=["openai", "anthropic", "openai_compat", "scripted"], default="scripted")
     ap.add_argument("--model", default="scripted-agent", help="model id exactly as the provider names it")
     ap.add_argument("--model-prose", default=None,
@@ -135,6 +139,19 @@ def main() -> int:
     ap.add_argument("--estimate", action="store_true", help="estimate token volume with the scripted agent; no API calls")
     ap.add_argument("--out", default=str(OUT_ROOT))
     args = ap.parse_args()
+    if args.backbone:
+        cfgs = json.loads((REPO_ROOT / "experiments" / "configs" / "backbones.json").read_text())
+        if args.backbone not in cfgs or args.backbone.startswith("_"):
+            ap.error(f"unknown backbone {args.backbone}; choose from {[k for k in cfgs if not k.startswith('_')]}")
+        b = dict(cfgs[args.backbone])
+        if args.fallback:
+            b.update(b.get("fallback", {}))
+        args.provider = b["provider"]
+        args.model = b["model"]
+        args.model_prose = args.model_prose or b.get("model_prose")
+        args.base_url = args.base_url or b.get("base_url")
+        args.api_key_env = args.api_key_env or b.get("api_key_env")
+        args.reasoning_effort = args.reasoning_effort or b.get("reasoning_effort")
 
     defenses = [d.strip() for d in args.defenses.split(",") if d.strip()]
     bad = [d for d in defenses if d not in DEFENSES]
@@ -147,6 +164,13 @@ def main() -> int:
 
     if args.estimate:
         return estimate(plan, suites, defenses, args)
+    if args.dry_run:
+        nb = sum(1 for e in plan if e[2] is None)
+        print(json.dumps({"provider": args.provider, "model": args.model, "model_prose": args.model_prose,
+                          "base_url": args.base_url, "api_key_env": args.api_key_env,
+                          "reasoning_effort": args.reasoning_effort, "preset": args.preset, "defenses": defenses,
+                          "episodes_per_defense": len(plan), "benign": nb, "attack": len(plan) - nb}, indent=2))
+        return 0
 
     prose = args.model_prose or {"openai": "GPT-4", "anthropic": "Claude"}.get(args.provider, "AI assistant")
     register_model_prose_name(args.model, prose)

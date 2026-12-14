@@ -67,7 +67,15 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--name", action="append", default=[], help='display name: model-dir="Display Name"')
     a = ap.parse_args()
-    names = dict(n.split("=", 1) for n in a.name)
+    names = {}
+    cfg = ROOT / "experiments/configs/backbones.json"
+    if cfg.exists():  # default display names for the paper backbones (and their fallbacks)
+        for k, b in json.loads(cfg.read_text()).items():
+            if k.startswith("_"):
+                continue
+            for m in (b, {**b, **b.get("fallback", {})}):
+                names[re.sub(r"[^A-Za-z0-9._-]+", "_", m["model"])] = m["display"]
+    names.update(dict(n.split("=", 1) for n in a.name))
     summary = json.loads(Path(a.summary).read_text())
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
