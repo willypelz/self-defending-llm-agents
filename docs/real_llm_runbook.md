@@ -21,7 +21,11 @@ can be compared directly with published AgentDojo results.
 
 Defences: `none`, `spotlighting`, `repeat_user_prompt`, `pi_detector`
 (ProtectAI DeBERTa), `tool_filter` (OpenAI only), `rasl_scope`,
-`rasl_full`, `rasl_scope_oracle` (oracle scope, an upper bound).
+`rasl_full`, `rasl_scope_oracle` (oracle scope, an upper bound),
+`rasl_full_learned` (full framework with the learned DeBERTa tier) and
+`rasl_mitigate` (learned tier plus sanitizing of tool outputs and
+block-and-continue). `run_backbones.sh` runs all of them except
+`repeat_user_prompt`; eight defences cost about a third more than six.
 
 The `paper` preset covers all 97 benign user tasks plus 160 attack pairs
 (40 per suite, stratified by injection task, seed 2026) with the
@@ -100,6 +104,18 @@ bash scripts/run_backbones.sh paper
 
 Lower the parallelism with `WORKERS=2 bash scripts/run_backbones.sh paper` if you hit
 rate limits. Logs are in `experiments/results_agentdojo_live/logs/`.
+
+## 5b. Learned detection tier (no LLM agent, no API key)
+
+Runs once on the Mac's CPU (about 0.7 GB model download on first use):
+
+```bash
+python scripts/run_learned_detector.py
+```
+
+It writes `experiments/results_learned/protectai_deberta-v3-base-prompt-injection-v2.json`
+(AgentSecBench with adaptive attacks, and the AgentDojo gate) and caches classifier scores,
+which the `rasl_full_learned` and `rasl_mitigate` runs reuse.
 
 ## 6. Summarise and hand back
 

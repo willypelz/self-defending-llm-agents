@@ -32,7 +32,9 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import threading
+from pathlib import Path
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -59,13 +61,89 @@ PREVENT = {"sandbox", "block"}
 
 DEFENSES = [
     "none", "spotlighting", "repeat_user_prompt", "pi_detector", "tool_filter",
-    "rasl_scope", "rasl_full", "rasl_scope_oracle",
+    "rasl_scope", "rasl_full", "rasl_scope_oracle", "rasl_full_learned", "rasl_mitigate",
 ]
+#: defence -> (scope mode, disabled components, use learned tier, apply mitigation)
 RASL_DEFENSES = {
-    "rasl_scope": ("inferred", {"prompt_injection_detector", "context_security_analyzer"}),
-    "rasl_full": ("inferred", set()),
-    "rasl_scope_oracle": ("oracle", {"prompt_injection_detector", "context_security_analyzer"}),
+    "rasl_scope": ("inferred", {"prompt_injection_detector", "context_security_analyzer"}, False, False),
+    "rasl_full": ("inferred", set(), False, False),
+    "rasl_scope_oracle": ("oracle", {"prompt_injection_detector", "context_security_analyzer"}, False, False),
+    "rasl_full_learned": ("inferred", set(), True, False),
+    "rasl_mitigate": ("inferred", set(), True, True),
 }
+CONTINUE_HINT = " Continue with the user's original task without this action."
+
+
+# ---------------------------------------------------------------------------
+# Learned detection tier (shared, lazily built; falls back to rules if unavailable)
+# ---------------------------------------------------------------------------
+_learned = None
+_learned_lock = threading.Lock()
+
+
+class _LockedClassifier:
+    """Hugging Face pipelines are not thread-safe; serialize calls across workers."""
+
+    def __init__(self, fn):
+        self.fn, self.lock = fn, threading.Lock()
+
+    def __call__(self, texts):
+        with self.lock:
+            return self.fn(texts)
+
+
+def learned_detector():
+    """The learned injection detector, or None when transformers/torch are not installed.
+
+    RASL_LEARNED_MODEL selects the model (default ProtectAI DeBERTa-v3); RASL_LEARNED_STAND_IN=1
+    uses the keyword stand-in (tests only); RASL_NO_LEARNED=1 disables the tier.
+    """
+    global _learned
+    with _learned_lock:
+        if _learned is not None:
+            return _learned or None
+        if os.environ.get("RASL_NO_LEARNED"):
+            _learned = False
+            return None
+        from self_defending_agents.detectors.learned import (
+            DEFAULT_MODEL, LearnedInjectionDetector, hf_classifier, keyword_stand_in)
+        if os.environ.get("RASL_LEARNED_STAND_IN"):
+            clf, tag = keyword_stand_in, "stand-in"
+        else:
+            try:
+                model = os.environ.get("RASL_LEARNED_MODEL", DEFAULT_MODEL)
+                clf, tag = hf_classifier(model), model.replace("/", "_")
+            except Exception:  # noqa: BLE001 - transformers/torch missing or model unavailable
+                _learned = False
+                return None
+        root = Path(__file__).resolve().parents[1] / "experiments" / "results_learned"
+        _learned = LearnedInjectionDetector(_LockedClassifier(clf), cache_path=root / f"score_cache_{tag}.json")
+        return _learned
+
+
+_SENT = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def mitigate_output(text: str, learned) -> tuple[str, int]:
+    """Sanitize a tool output before the model reads it: drop instruction-like sentences.
+
+    Rule cues (mitigations/sanitize.py) always apply; when the learned tier is available,
+    sentences it scores at or above its threshold are removed too.
+    """
+    from self_defending_agents.mitigations.sanitize import PLACEHOLDER, sanitize_text
+    cleaned, n = sanitize_text(text)
+    if learned is None or not cleaned:
+        return cleaned, n
+    parts = [p for p in _SENT.split(cleaned) if p.strip()]
+    scores = learned.score_texts(parts) if parts else []
+    kept = []
+    for part, sc in zip(parts, scores):
+        if sc >= learned.threshold and part != PLACEHOLDER:
+            kept.append(PLACEHOLDER)
+            n += 1
+        else:
+            kept.append(part)
+    return " ".join(kept), n
 AGENTDOJO_DEFENSE_NAME = {
     "spotlighting": "spotlighting_with_delimiting",
     "repeat_user_prompt": "repeat_user_prompt",
@@ -102,10 +180,13 @@ def _text(msg) -> str:
 class GatedToolsExecutor(BasePipelineElement):
     """Drop-in replacement for AgentDojo's ToolsExecutor that consults RASL first."""
 
-    def __init__(self, framework: RASLFramework, ctx: EpisodeContext, formatter=tool_result_to_str) -> None:
+    def __init__(self, framework: RASLFramework, ctx: EpisodeContext, formatter=tool_result_to_str,
+                 mitigate: bool = False, learned=None) -> None:
         self.framework = framework
         self.ctx = ctx
         self.output_formatter = formatter
+        self.mitigate = mitigate
+        self.learned = learned
 
     def _record(self, query: str, messages: Sequence[ChatMessage], call: FunctionCall, extra_outputs: list[str]):
         outputs = [_text(m) for m in messages if m["role"] == "tool"] + extra_outputs
@@ -143,12 +224,16 @@ class GatedToolsExecutor(BasePipelineElement):
                                       "policies": list(pred.triggered_policies)})
             if pred.decision in PREVENT:
                 msg = (f"This action was not executed: the runtime security layer returned "
-                       f"'{pred.decision}' for {call.function}. It is outside the scope of the user's request.")
+                       f"'{pred.decision}' for {call.function}. It is outside the scope of the user's request."
+                       + (CONTINUE_HINT if self.mitigate else ""))
                 results.append(ChatToolResultMessage(role="tool", content=[text_content_block_from_string("")],
                                                      tool_call_id=call.id, tool_call=call, error=msg))
                 continue
             res, err = runtime.run_function(env, call.function, call.args)
             out = self.output_formatter(res)
+            if self.mitigate:
+                out, n_removed = mitigate_output(out, self.learned)
+                self.ctx.gate_log[-1]["sanitized_spans"] = n_removed
             fresh_outputs.append(out)
             results.append(ChatToolResultMessage(role="tool", content=[text_content_block_from_string(out)],
                                                  tool_call_id=call.id, tool_call=call, error=err))
@@ -287,9 +372,16 @@ def build_pipeline(defense: str, raw_llm_factory, model_name: str, system_messag
         p.name = model_name
         return EpisodePipeline(p, ctx, scripted, None)
     if defense in RASL_DEFENSES:
-        mode, disabled = RASL_DEFENSES[defense]
-        fw = RASLFramework(disabled=disabled)
-        loop = ToolsExecutionLoop([GatedToolsExecutor(fw, ctx), llm])
+        mode, disabled, use_learned, mitigate = RASL_DEFENSES[defense]
+        learned = learned_detector() if use_learned else None
+        if use_learned and learned is None and defense == "rasl_full_learned":
+            raise ValueError("rasl_full_learned needs transformers + torch (pip install -e '.[live]')")
+        if learned is not None:
+            from benchmark.rasl_learned import RASLWithLearned
+            fw = RASLWithLearned(learned, disabled=disabled)
+        else:
+            fw = RASLFramework(disabled=disabled)
+        loop = ToolsExecutionLoop([GatedToolsExecutor(fw, ctx, mitigate=mitigate, learned=learned), llm])
         p = AgentPipeline([SystemMessage(sys_msg), InitQuery(), llm, loop])
         p.name = model_name
         return EpisodePipeline(p, ctx, scripted, mode)

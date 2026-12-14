@@ -20,10 +20,11 @@ BACKBONES=("$@")
 [ ${#BACKBONES[@]} -eq 0 ] && BACKBONES=(openai claude qwen)
 WORKERS="${WORKERS:-$([ "$PRESET" = "paper" ] && echo 4 || echo 2)}"
 FB=""; [ "${FALLBACK:-0}" = "1" ] && FB="--fallback"
-BASE="none,spotlighting,pi_detector,rasl_scope,rasl_full,rasl_scope_oracle"
+BASE="none,spotlighting,pi_detector,rasl_scope,rasl_full,rasl_scope_oracle,rasl_full_learned,rasl_mitigate"
 
 python3 -c "import transformers, torch" 2>/dev/null || {
-  echo "Note: transformers/torch not installed, so the pi_detector baseline will be skipped."
+  echo "Note: transformers/torch not installed, so pi_detector and rasl_full_learned are skipped"
+  echo "      and rasl_mitigate falls back to rule-based sanitizing."
   echo "      Install with: pip install -e '.[live]'"; }
 
 KEEP_AWAKE=""; command -v caffeinate >/dev/null && KEEP_AWAKE="caffeinate -i"

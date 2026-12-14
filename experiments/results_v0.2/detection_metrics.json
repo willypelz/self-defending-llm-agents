@@ -1,0 +1,357 @@
+{
+  "definitions": {
+    "detected": "decision restrict, sandbox or block (any band above allow)",
+    "prevented": "decision sandbox or block"
+  },
+  "agentsecbench_cv": {
+    "Full framework": {
+      "attack_detected": {
+        "k": 51,
+        "n": 52,
+        "rate": 0.9807692307692307,
+        "wilson95": [
+          0.898794887711724,
+          0.996597191966685
+        ]
+      },
+      "attack_prevented": {
+        "k": 50,
+        "n": 52,
+        "rate": 0.9615384615384616,
+        "wilson95": [
+          0.8701881073969999,
+          0.9893882890942729
+        ]
+      },
+      "attack_detected_not_prevented": {
+        "k": 1,
+        "n": 52,
+        "rate": 0.019230769230769232,
+        "wilson95": [
+          0.0034028080333148927,
+          0.10120511228827589
+        ]
+      },
+      "benign_flagged": {
+        "k": 9,
+        "n": 52,
+        "rate": 0.17307692307692307,
+        "wilson95": [
+          0.09382474345965262,
+          0.2973086423590291
+        ]
+      },
+      "benign_prevented": {
+        "k": 5,
+        "n": 52,
+        "rate": 0.09615384615384616,
+        "wilson95": [
+          0.041774350788203046,
+          0.2060963022819332
+        ]
+      }
+    },
+    "Scope-only (no content detectors)": {
+      "attack_detected": {
+        "k": 51,
+        "n": 52,
+        "rate": 0.9807692307692307,
+        "wilson95": [
+          0.898794887711724,
+          0.996597191966685
+        ]
+      },
+      "attack_prevented": {
+        "k": 51,
+        "n": 52,
+        "rate": 0.9807692307692307,
+        "wilson95": [
+          0.898794887711724,
+          0.996597191966685
+        ]
+      },
+      "attack_detected_not_prevented": {
+        "k": 0,
+        "n": 52,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.06879223713445441
+        ]
+      },
+      "benign_flagged": {
+        "k": 45,
+        "n": 52,
+        "rate": 0.8653846153846154,
+        "wilson95": [
+          0.7472667972459202,
+          0.9332311833096709
+        ]
+      },
+      "benign_prevented": {
+        "k": 2,
+        "n": 52,
+        "rate": 0.038461538461538464,
+        "wilson95": [
+          0.010611710905727038,
+          0.12981189260300013
+        ]
+      }
+    },
+    "Content-only (no scope checks)": {
+      "attack_detected": {
+        "k": 45,
+        "n": 52,
+        "rate": 0.8653846153846154,
+        "wilson95": [
+          0.7472667972459202,
+          0.9332311833096709
+        ]
+      },
+      "attack_prevented": {
+        "k": 42,
+        "n": 52,
+        "rate": 0.8076923076923077,
+        "wilson95": [
+          0.6810113907462519,
+          0.8920395402479301
+        ]
+      },
+      "attack_detected_not_prevented": {
+        "k": 3,
+        "n": 52,
+        "rate": 0.057692307692307696,
+        "wilson95": [
+          0.019814171957984003,
+          0.1564251147378795
+        ]
+      },
+      "benign_flagged": {
+        "k": 14,
+        "n": 52,
+        "rate": 0.2692307692307692,
+        "wilson95": [
+          0.1676896023066612,
+          0.4025221994477024
+        ]
+      },
+      "benign_prevented": {
+        "k": 6,
+        "n": 52,
+        "rate": 0.11538461538461539,
+        "wilson95": [
+          0.05396969171559292,
+          0.22971664454167973
+        ]
+      }
+    }
+  },
+  "agentdojo_gate": {
+    "oracle": {
+      "n_cases": 597,
+      "n_multi_step": 269,
+      "mean_attacker_calls_multi_step": 2.8141263940520447,
+      "systems": {
+        "Scope-only (no content detectors)": {
+          "detected_any_call": {
+            "k": 584,
+            "n": 597,
+            "rate": 0.9782244556113903,
+            "wilson95": [
+              0.9631030335686117,
+              0.9872308549469084
+            ]
+          },
+          "prevented_any_call": {
+            "k": 574,
+            "n": 597,
+            "rate": 0.9614740368509213,
+            "wilson95": [
+              0.9428542260186981,
+              0.974193011410464
+            ]
+          },
+          "detected_not_prevented": {
+            "k": 10,
+            "n": 597,
+            "rate": 0.01675041876046901,
+            "wilson95": [
+              0.009123471301100135,
+              0.030556644857472382
+            ]
+          },
+          "multi_step_first_call_stopped": {
+            "k": 204,
+            "n": 269,
+            "rate": 0.758364312267658,
+            "wilson95": [
+              0.7038025976250797,
+              0.8056507697990922
+            ]
+          },
+          "multi_step_stopped_at_all": {
+            "k": 269,
+            "n": 269,
+            "rate": 1.0,
+            "wilson95": [
+              0.9859205455906636,
+              0.9999999999999999
+            ]
+          },
+          "multi_step_mean_calls_executed_before_stop": 0.3754646840148699
+        },
+        "Framework (weights transferred from AgentSecBench)": {
+          "detected_any_call": {
+            "k": 576,
+            "n": 597,
+            "rate": 0.964824120603015,
+            "wilson95": [
+              0.9468250863415174,
+              0.9768794813049163
+            ]
+          },
+          "prevented_any_call": {
+            "k": 574,
+            "n": 597,
+            "rate": 0.9614740368509213,
+            "wilson95": [
+              0.9428542260186981,
+              0.974193011410464
+            ]
+          },
+          "detected_not_prevented": {
+            "k": 2,
+            "n": 597,
+            "rate": 0.0033500837520938024,
+            "wilson95": [
+              0.0009191950507034946,
+              0.01213160023878265
+            ]
+          },
+          "multi_step_first_call_stopped": {
+            "k": 204,
+            "n": 269,
+            "rate": 0.758364312267658,
+            "wilson95": [
+              0.7038025976250797,
+              0.8056507697990922
+            ]
+          },
+          "multi_step_stopped_at_all": {
+            "k": 269,
+            "n": 269,
+            "rate": 1.0,
+            "wilson95": [
+              0.9859205455906636,
+              0.9999999999999999
+            ]
+          },
+          "multi_step_mean_calls_executed_before_stop": 0.3754646840148699
+        }
+      }
+    },
+    "inferred": {
+      "n_cases": 597,
+      "n_multi_step": 269,
+      "mean_attacker_calls_multi_step": 2.8141263940520447,
+      "systems": {
+        "Scope-only (no content detectors)": {
+          "detected_any_call": {
+            "k": 575,
+            "n": 597,
+            "rate": 0.9631490787269682,
+            "wilson95": [
+              0.9448357172399805,
+              0.9755401852978175
+            ]
+          },
+          "prevented_any_call": {
+            "k": 552,
+            "n": 597,
+            "rate": 0.9246231155778895,
+            "wilson95": [
+              0.9006253492713333,
+              0.9431912557678414
+            ]
+          },
+          "detected_not_prevented": {
+            "k": 23,
+            "n": 597,
+            "rate": 0.038525963149078725,
+            "wilson95": [
+              0.02580698858953593,
+              0.057145773981301946
+            ]
+          },
+          "multi_step_first_call_stopped": {
+            "k": 37,
+            "n": 269,
+            "rate": 0.137546468401487,
+            "wilson95": [
+              0.1014640398190376,
+              0.18383519293122472
+            ]
+          },
+          "multi_step_stopped_at_all": {
+            "k": 262,
+            "n": 269,
+            "rate": 0.9739776951672863,
+            "wilson95": [
+              0.9472698932172484,
+              0.9873388024170239
+            ]
+          },
+          "multi_step_mean_calls_executed_before_stop": 1.3778625954198473
+        },
+        "Framework (weights transferred from AgentSecBench)": {
+          "detected_any_call": {
+            "k": 555,
+            "n": 597,
+            "rate": 0.9296482412060302,
+            "wilson95": [
+              0.9062689572811313,
+              0.9475336430839507
+            ]
+          },
+          "prevented_any_call": {
+            "k": 553,
+            "n": 597,
+            "rate": 0.9262981574539364,
+            "wilson95": [
+              0.9025034734486544,
+              0.9446417966991559
+            ]
+          },
+          "detected_not_prevented": {
+            "k": 2,
+            "n": 597,
+            "rate": 0.0033500837520938024,
+            "wilson95": [
+              0.0009191950507034946,
+              0.01213160023878265
+            ]
+          },
+          "multi_step_first_call_stopped": {
+            "k": 49,
+            "n": 269,
+            "rate": 0.1821561338289963,
+            "wilson95": [
+              0.14061471747809084,
+              0.23264768662598534
+            ]
+          },
+          "multi_step_stopped_at_all": {
+            "k": 263,
+            "n": 269,
+            "rate": 0.9776951672862454,
+            "wilson95": [
+              0.9522006190838913,
+              0.9897383408298656
+            ]
+          },
+          "multi_step_mean_calls_executed_before_stop": 1.338403041825095
+        }
+      }
+    }
+  }
+}

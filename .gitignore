@@ -15,3 +15,4 @@ Manuscript*.docx
 
 # TDSC manuscript source (not committed)
 manuscript_tdsc/
+experiments/results_learned/score_cache_*.json

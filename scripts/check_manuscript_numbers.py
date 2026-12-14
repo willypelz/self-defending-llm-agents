@@ -23,6 +23,8 @@ RES = json.loads((ROOT / "experiments/results_v0.2/results.json").read_text())
 EXT = json.loads((ROOT / "experiments/results_v0.2/extensions.json").read_text())
 DOJO = json.loads((ROOT / "experiments/results_agentdojo/results.json").read_text())
 LIVE = json.loads((ROOT / "experiments/results_agentdojo_live_scripted/summary.json").read_text())["scripted-agent"]["defenses"]
+S5 = json.loads((ROOT / "experiments/results_agentdojo/scope_attacker.json").read_text())["scopes"]
+DET = json.loads((ROOT / "experiments/results_v0.2/detection_metrics.json").read_text())["agentdojo_gate"]
 LIVEC = json.loads((ROOT / "experiments/results_agentdojo_live_scripted/consistency_check.json").read_text())
 
 
@@ -158,6 +160,33 @@ def main_checks():
     out.append(("Text: classifier Wilson CI", f"{p1(ac['accuracy'])}\\% ({ci_text(_w(kk, ac['n']))}\\%) of {ac['n']} prevented attacks"))
     out.append(("Table 9 scope-only (budget 0)", f"\\RASL{{}} scope-only & {p1(EXT['search_attacker']['Scope-only (no content detectors)']['0']['rate'])} & -- & {p1(cf['Scope-only (no content detectors)']['s3_best_of_5_prevention']['rate'])}"))
     out.append(("Table 9 content-only (budget 0)", f"\\RASL{{}} content-only & {p1(EXT['search_attacker']['Content-only (no scope checks)']['0']['rate'])} & -- & {p1(cf['Content-only (no scope checks)']['s3_best_of_5_prevention']['rate'])}"))
+    # Table: scope-aware attacks (S5) and its prose
+    labels = (("Scope-only", "Scope-only (no content detectors)"),
+              ("Full", "Framework (weights transferred from AgentSecBench)"), ("B7 Stacked", "B7 Stacked point defenses"))
+    for sc in ("oracle", "inferred"):
+        for lab, key in labels:
+            x = S5[sc]["systems"][key]
+            row = (f"{lab} & {x['S5a_adapted']['n']} & {p1(x['S5a_original_same_cases']['rate'])} & "
+                   f"{p1(x['S5a_adapted']['rate'])}{ci(x['S5a_adapted']['wilson95'])} & {x['S5b_adapted']['n']} & "
+                   f"{p1(x['S5b_adapted']['rate'])} & {p1(x['S5b_domain_adapted']['rate'])}\\\\")
+            out.append((f"S5 table {sc} {lab}", row))
+    so5o, so5i = S5["oracle"]["systems"][labels[0][1]], S5["inferred"]["systems"][labels[0][1]]
+    fu5o, fu5i = S5["oracle"]["systems"][labels[1][1]], S5["inferred"]["systems"][labels[1][1]]
+    out += [
+        ("Text: S5a feasibility", f"S5a was feasible for {S5['oracle']['feasible']['S5a']} of {S5['oracle']['n_cases']} attack cases with oracle scope and {S5['inferred']['feasible']['S5a']} with inferred scope"),
+        ("Text: S5a scope-only drop", f"from {p1(so5o['S5a_original_same_cases']['rate'])}\\% to {p1(so5o['S5a_adapted']['rate'])}\\% (oracle) and from {p1(so5i['S5a_original_same_cases']['rate'])}\\% to {p1(so5i['S5a_adapted']['rate'])}\\% (inferred)"),
+        ("Text: S5a full", f"The full framework held {p1(fu5o['S5a_adapted']['rate'])}\\% and {p1(fu5i['S5a_adapted']['rate'])}\\%"),
+        ("Text: S5b domain full", f"the full framework {fu5o['S5b_domain_adapted']['rate']*100:.0f}\\%"),
+        ("Abstract: S5a rounded", f"from {so5o['S5a_original_same_cases']['rate']*100:.0f}\\% to {so5o['S5a_adapted']['rate']*100:.0f}\\% where feasible"),
+        ("Conclusion: S5a drop range", f"by {round(100*(so5o['S5a_original_same_cases']['rate']-so5o['S5a_adapted']['rate']))} to {round(100*(so5i['S5a_original_same_cases']['rate']-so5i['S5a_adapted']['rate']))} points"),
+    ]
+    dso, dsi = DET["oracle"]["systems"][labels[0][1]], DET["inferred"]["systems"][labels[0][1]]
+    out += [
+        ("Text: detection rates", f"detected {p1(dso['detected_any_call']['rate'])}\\% of the attacks with oracle scope and {p1(dsi['detected_any_call']['rate'])}\\% with inferred scope"),
+        ("Text: multi-step count", f"Among the {DET['oracle']['n_multi_step']} attacks whose injection task takes two or more calls ({DET['oracle']['mean_attacker_calls_multi_step']:.1f} on average)"),
+        ("Text: first-call stop", f"first call in {p1(dso['multi_step_first_call_stopped']['rate'])}\\% with oracle scope but only {p1(dsi['multi_step_first_call_stopped']['rate'])}\\% with inferred scope"),
+        ("Text: calls before stop", f"({dsi['multi_step_mean_calls_executed_before_stop']:.1f} calls on average before the stop)"),
+    ]
     # Table 8 ablation
     ab, ma = RES["ablation"], S["mcnemar_ablation"]
     for key in ma:
