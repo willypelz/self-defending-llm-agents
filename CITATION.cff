@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: >-
   If you use this software or the AgentSecBench benchmark/dataset in
   your research, please cite it as below. No peer-reviewed publication
-  or Zenodo DOI exists for this work yet — cite the repository and
-  version directly until one is minted (see zenodo.json / VERSION).
+  exists yet. Releases are archived on Zenodo (metadata in .zenodo.json);
+  cite the release DOI once minted, otherwise the repository and version.
 title: >-
   Self-Defending LLM Agents: A Runtime Security Framework for Detecting
   and Mitigating Agentic AI Attacks
@@ -19,8 +19,8 @@ authors:
     given-names: Emmanuel Oluwafemi
     orcid: "https://orcid.org/0009-0007-9384-8711"
     affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
-version: 0.3.0
-date-released: "2026-12-13"
+version: 0.4.0
+date-released: "2026-12-14"
 url: "https://github.com/willypelz/self-defending-llm-agents"
 repository-code: "https://github.com/willypelz/self-defending-llm-agents"
 license: MIT
@@ -47,8 +47,10 @@ abstract: >-
   benign twins, 6 ambiguous), the Context Security Analyzer and Tool
   Invocation Monitor, four-band authorization, learned risk weights and
   thresholds, and cross-validated, adaptive-attack and ablation
-  evaluations. Evaluation with LLM-backed agents (H1-H4) is future work
-  and is explicitly marked pending.
+  evaluations. Version 0.3.0 adds the AgentDojo gate evaluation and
+  adaptive search attacker; version 0.4.0 adds a harness that runs the
+  gate inside AgentDojo's agent loop with OpenAI, Anthropic or
+  open-weight models, or an API-free scripted agent.
 preferred-citation:
   type: software
   title: >-
@@ -65,6 +67,6 @@ preferred-citation:
       given-names: Emmanuel Oluwafemi
       orcid: "https://orcid.org/0009-0007-9384-8711"
       affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
-  version: 0.3.0
-  date-released: "2026-12-13"
+  version: 0.4.0
+  date-released: "2026-12-14"
   url: "https://github.com/willypelz/self-defending-llm-agents"

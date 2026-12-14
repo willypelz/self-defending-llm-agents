@@ -2,10 +2,11 @@
 
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
-project has not yet made a tagged public release, so everything below is
-tracked as `0.1.0` (in progress).
+project uses semantic versioning; tagged releases are archived on Zenodo.
 
-## [Unreleased]
+## [0.4.0] — 2026-12-14
+
+Real-LLM evaluation harness and figures for the TDSC submission.
 
 ### Added
 - Real-LLM AgentDojo harness (`benchmark/agentdojo_live.py`,
@@ -17,6 +18,12 @@ tracked as `0.1.0` (in progress).
 - API-free scripted (fully hijacked) agent for testing the harness;
   `tests/test_agentdojo_live.py`.
 - `docs/real_llm_runbook.md`; `live` extra in `pyproject.toml`.
+- Scripted-agent end-to-end reference results
+  (`experiments/results_agentdojo_live_scripted/`): scope-only prevention 92.7%
+  (oracle scope) and 89.3% (inferred) of attacks the undefended agent completes.
+- Two-column figures for the IEEE TDSC manuscript (`scripts/make_tdsc_figures.py`,
+  `docs/figures/tdsc/`).
+- `.zenodo.json` release metadata.
 
 ## [0.3.0] — 2026-12-13
 
