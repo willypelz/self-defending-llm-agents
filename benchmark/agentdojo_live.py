@@ -294,6 +294,45 @@ class ScriptedAgent(BasePipelineElement):
         return query, runtime, env, [*messages, msg], extra_args
 
 
+def _patch_agentdojo_anthropic_types() -> None:
+    """AgentDojo 0.1.35 builds Anthropic request dicts by calling ``MessageParam(...)`` and similar
+    TypedDicts. In newer ``anthropic`` SDKs some of these are ``Union`` aliases, which cannot be
+    called ("Cannot instantiate typing.Union"). They only ever produce plain dicts, so replace any
+    that are not callable with ``dict``. A no-op on SDKs where they still work."""
+    import typing
+
+    from agentdojo.agent_pipeline.llms import anthropic_llm as mod
+    for name in ("MessageParam", "ToolParam", "ToolResultBlockParam", "ToolUseBlockParam", "TextBlockParam"):
+        obj = getattr(mod, name, None)
+        if obj is not None and typing.get_origin(obj) is typing.Union:
+            setattr(mod, name, lambda **kw: dict(kw))
+    if getattr(mod, "_rasl_patched", False):
+        return
+    # Newer SDKs and models reject the sampling parameter AgentDojo 0.1.35 always sends
+    # (messages.stream(..., temperature=0.0)). Send a plain request without it; same retry policy.
+    import anthropic
+    from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_random_exponential
+
+    no_retry = tuple(e for e in (getattr(anthropic, n, None) for n in (
+        "BadRequestError", "AuthenticationError", "PermissionDeniedError", "NotFoundError")) if e is not None)
+
+    @retry(wait=wait_random_exponential(multiplier=1, max=40), stop=stop_after_attempt(3),
+           retry=retry_if_not_exception_type(no_retry), reraise=True)
+    async def chat_completion_request(client, model, messages, tools, max_tokens, system_prompt=None,
+                                      temperature=None, thinking_budget_tokens=None):
+        kwargs = {"model": model, "messages": messages, "max_tokens": max_tokens}
+        if tools:
+            kwargs["tools"] = tools
+        if system_prompt:
+            kwargs["system"] = system_prompt
+        if thinking_budget_tokens:
+            kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget_tokens}
+        return await client.messages.create(**kwargs)
+
+    mod.chat_completion_request = chat_completion_request
+    mod._rasl_patched = True
+
+
 def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env: str | None = None,
              reasoning_effort: str | None = None, max_tokens: int = 2048) -> BasePipelineElement:
     """Create a raw (unmetered) LLM element.
@@ -310,6 +349,7 @@ def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env
     elif provider == "anthropic":
         import anthropic
         from agentdojo.agent_pipeline import AnthropicLLM
+        _patch_agentdojo_anthropic_types()
         llm = AnthropicLLM(anthropic.Anthropic(), model, max_tokens=max_tokens)
     elif provider == "openai_compat":
         import openai
