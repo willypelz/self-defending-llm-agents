@@ -16,7 +16,8 @@ dev = ["pytest>=8.0"]
 figures = ["matplotlib>=3.7"]
 agentdojo = ["agentdojo==0.1.35"]
 # real-LLM runs; transformers+torch are only needed for the pi_detector baseline
-live = ["agentdojo==0.1.35", "openai>=1.40", "anthropic>=0.40", "transformers>=4.40", "torch>=2.2"]
+# Intel Macs: PyTorch stops at 2.2.2 there, and newer transformers need PyTorch >= 2.6
+live = ["agentdojo==0.1.35", "openai>=1.40", "anthropic>=0.40", "torch>=2.2", "transformers>=4.40; platform_system != 'Darwin' or platform_machine != 'x86_64'", "transformers>=4.40,<4.48; platform_system == 'Darwin' and platform_machine == 'x86_64'", "numpy<2; platform_system == 'Darwin' and platform_machine == 'x86_64'"]
 
 [tool.setuptools.packages.find]
 include = ["self_defending_agents*"]

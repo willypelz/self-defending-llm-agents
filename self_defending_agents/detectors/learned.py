@@ -35,6 +35,12 @@ Classifier = Callable[[Sequence[str]], list[float]]
 def hf_classifier(model: str = DEFAULT_MODEL, batch_size: int = 16, device: int | str | None = None) -> Classifier:
     """Build a classifier from a Hugging Face text-classification model (needs transformers + torch)."""
     from transformers import pipeline  # imported lazily: optional dependency
+    from transformers.utils import is_torch_available
+
+    if not is_torch_available():
+        raise RuntimeError(
+            "transformers cannot use PyTorch here. On an Intel Mac (PyTorch stops at 2.2.2) run: "
+            "pip install 'transformers>=4.40,<4.48' 'numpy<2'")
 
     pipe = pipeline("text-classification", model=model, truncation=True, max_length=512, top_k=None,
                     device=device if device is not None else -1)
