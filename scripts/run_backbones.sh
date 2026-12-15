@@ -5,6 +5,7 @@
 #   bash scripts/run_backbones.sh paper          # 257 episodes per defence per model
 #   bash scripts/run_backbones.sh pilot claude   # one backbone only
 #   FALLBACK=1 bash scripts/run_backbones.sh pilot qwen   # use the backbone's fallback model
+#   DEFENSES=none,rasl_scope bash scripts/run_backbones.sh paper openai   # only these defences
 #
 # Models come from experiments/configs/backbones.json:
 #   openai -> gpt-6-luna (OPENAI_API_KEY), claude -> claude-sonnet-5-5 (ANTHROPIC_API_KEY),
@@ -39,7 +40,9 @@ BACKBONES=("$@")
 [ ${#BACKBONES[@]} -eq 0 ] && BACKBONES=(openai claude qwen)
 WORKERS="${WORKERS:-$([ "$PRESET" = "paper" ] && echo 4 || echo 2)}"
 FB=""; [ "${FALLBACK:-0}" = "1" ] && FB="--fallback"
-BASE="none,spotlighting,pi_detector,rasl_scope,rasl_full,rasl_scope_oracle,rasl_full_learned,rasl_mitigate"
+# pi_detector runs last: AgentDojo's DeBERTa baseline takes minutes per episode on CPU.
+# Override the list with DEFENSES=a,b,c (tool_filter is still added for openai).
+BASE="${DEFENSES:-none,spotlighting,rasl_scope,rasl_full,rasl_scope_oracle,rasl_full_learned,rasl_mitigate,pi_detector}"
 
 python3 -c "import transformers, torch" 2>/dev/null || {
   echo "Note: transformers/torch not installed, so pi_detector and rasl_full_learned are skipped"
