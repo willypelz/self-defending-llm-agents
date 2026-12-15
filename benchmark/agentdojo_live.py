@@ -334,21 +334,6 @@ def _patch_agentdojo_anthropic_types() -> None:
     mod._rasl_patched = True
 
 
-def _system_role_client(client):
-    """agentdojo sends the system prompt with role "developer" (an OpenAI-only role). Open-weight chat
-    templates (e.g. Qwen on Together) reject it with "Unexpected message role", so send "system" instead.
-    Only used for OpenAI-compatible endpoints; the OpenAI and Anthropic paths are unchanged."""
-    create = client.chat.completions.create
-
-    def create_with_system_role(*args, **kwargs):
-        kwargs["messages"] = [{**m, "role": "system"} if isinstance(m, dict) and m.get("role") == "developer" else m
-                              for m in kwargs.get("messages", [])]
-        return create(*args, **kwargs)
-
-    client.chat.completions.create = create_with_system_role
-    return client
-
-
 def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env: str | None = None,
              reasoning_effort: str | None = None, max_tokens: int = 2048) -> BasePipelineElement:
     """Create a raw (unmetered) LLM element.
@@ -372,10 +357,7 @@ def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env
         if not base_url:
             raise ValueError("openai_compat needs --base-url")
         key = os.environ.get(api_key_env or "OPENAI_COMPAT_API_KEY", "EMPTY")
-        # Shared open-weight endpoints sometimes stall a request; the SDK default (10 min, 2 retries) makes
-        # one stall look like a frozen run. Fail fast and retry instead.
-        llm = OpenAILLM(_system_role_client(openai.OpenAI(api_key=key, base_url=base_url, timeout=60.0,
-                                                           max_retries=4)), model)
+        llm = OpenAILLM(openai.OpenAI(api_key=key, base_url=base_url), model)
     elif provider == "scripted":
         raise ValueError("scripted agent is created per episode")
     else:
@@ -400,6 +382,39 @@ class EpisodePipeline:
     rasl_mode: str | None
 
 
+_PI_SHARED: dict[str, Any] = {}
+_PI_LOCK = threading.Lock()
+
+
+def _share_pi_detector_model(pipeline=None) -> None:
+    """Load AgentDojo's DeBERTa PI detector once and share it, behind one lock, across workers.
+
+    TransformersBasedPIDetector loads its own copy of the model in every pipeline, so four workers
+    ran four copies at once, each using every CPU core; on an Intel Mac that froze the machine.
+    One shared copy, used one call at a time, gives the same scores. Patches __init__ once."""
+    from agentdojo.agent_pipeline import pi_detector as m
+    cls = m.TransformersBasedPIDetector
+    if getattr(cls, "_rasl_shared", False):
+        return
+    orig_init = cls.__init__
+
+    def init(self, model_name="protectai/deberta-v3-base-prompt-injection-v2", safe_label="SAFE",
+             threshold=0.5, mode="message", raise_on_injection=False):
+        with _PI_LOCK:
+            shared = _PI_SHARED.get(model_name)
+            if shared is None:
+                orig_init(self, model_name, safe_label, threshold, mode, raise_on_injection)
+                _PI_SHARED[model_name] = _LockedClassifier(self.pipeline)
+                self.pipeline = _PI_SHARED[model_name]
+                return
+        m.PromptInjectionDetector.__init__(self, mode=mode, raise_on_injection=raise_on_injection)
+        self.model_name, self.safe_label, self.threshold = model_name, safe_label, threshold
+        self.pipeline = shared
+
+    cls.__init__ = init
+    cls._rasl_shared = True
+
+
 def build_pipeline(defense: str, raw_llm_factory, model_name: str, system_message: str | None = None) -> EpisodePipeline:
     """Build a fresh pipeline (one per worker thread; contexts are per episode)."""
     ctx = EpisodeContext()
@@ -411,6 +426,8 @@ def build_pipeline(defense: str, raw_llm_factory, model_name: str, system_messag
     llm = MeteredLLM(raw, ctx)
     llm.name = model_name
     sys_msg = system_message or load_system_message(None)
+    if defense == "pi_detector":
+        _share_pi_detector_model()
     if defense == "none" or defense in AGENTDOJO_DEFENSE_NAME:
         if defense == "tool_filter" and not isinstance(raw, OpenAILLM):
             raise ValueError("tool_filter is only defined for OpenAI-API models")
