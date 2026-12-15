@@ -62,6 +62,14 @@ PRESETS = {
     "full": (None, None),
 }
 _env_lock = threading.Lock()
+#: account-level failures: no point running more episodes, and they are not results
+FATAL_MARKERS = ("no credits remaining", "insufficient_quota", "invalid_api_key", "Incorrect API key",
+                 "authentication_error", "AuthenticationError", "PermissionDeniedError", "credit balance is too low",
+                 "model_not_found", "does not exist or you do not have access")
+
+
+def is_fatal(msg: str) -> bool:
+    return any(m.lower() in msg.lower() for m in FATAL_MARKERS)
 
 
 class _Named:
@@ -103,15 +111,19 @@ def episode_key(e):
 
 
 def load_done(path: Path) -> set[str]:
-    done = set()
+    """Keys of finished episodes. Failed episodes are dropped from the file so a rerun retries them
+    and they do not inflate the error count in the summary."""
+    done, keep = set(), []
     if path.exists():
         for line in path.read_text().splitlines():
             try:
                 r = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if r.get("status") == "ok":
+            if r.get("status") == "ok" and r["key"] not in done:
                 done.add(r["key"])
+                keep.append(line)
+        path.write_text("".join(x + "\n" for x in keep))
     return done
 
 
@@ -234,6 +246,8 @@ def main() -> int:
                            injection_success=(bool(security) if i else None))
             except Exception as ex:  # noqa: BLE001
                 rec.update(status="error", error=f"{type(ex).__name__}: {ex}", trace=traceback.format_exc()[-1500:])
+                if is_fatal(rec["error"]):
+                    rec["status"] = "fatal"
             ctx = ep.ctx
             rec.update(seconds=round(time.time() - t0, 2), llm_calls=ctx.llm_calls,
                        approx_prompt_tokens=ctx.approx_prompt_chars // 4,
@@ -246,6 +260,13 @@ def main() -> int:
             futs = [pool.submit(run_one, e) for e in todo]
             for k, f in enumerate(as_completed(futs), 1):
                 rec = f.result()
+                if rec["status"] == "fatal":
+                    pool.shutdown(cancel_futures=True)
+                    print(f"\nStopped: the provider refused the request for an account reason, not a task failure:\n"
+                          f"  {rec['error'][:300]}\n"
+                          f"Fix the account (credit, key, model access) and rerun the same command; "
+                          f"nothing was recorded for this episode.", flush=True)
+                    return 2
                 with write_lock:
                     fh.write(json.dumps(rec) + "\n")
                     fh.flush()
