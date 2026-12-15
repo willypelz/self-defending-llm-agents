@@ -77,7 +77,7 @@ The paper's backbones are fixed in `experiments/configs/backbones.json`:
 
 | Backbone | Model id | Key | Fallback if tool calling fails |
 |---|---|---|---|
-| openai | `gpt-6.2-sol` (reasoning effort low) | `OPENAI_API_KEY` | `gpt-6-luna` |
+| openai | `gpt-6-luna` (reasoning effort low) | `OPENAI_API_KEY` | `gpt-6.2-sol` |
 | claude | `claude-sonnet-5-5` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
 | qwen | `Qwen/Qwen3.7-Plus` on Together | `TOGETHER_API_KEY` | `zai-org/GLM-5.3-Flash` |
 

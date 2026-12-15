@@ -1,12 +1,41 @@
 {
-  "_note": "Backbones for the real-LLM AgentDojo runs (TDSC submission). Chosen 2026-12-14 from the providers' current model lists. Fallbacks are used if a primary model's tool calling fails in the pilot.",
-  "openai": {"provider": "openai", "model": "gpt-6.2-sol", "model_prose": "GPT", "reasoning_effort": "low",
-             "display": "GPT-6.2 Sol", "key_env": "OPENAI_API_KEY",
-             "fallback": {"model": "gpt-6-luna", "display": "GPT-6 Luna", "reasoning_effort": "low"}},
-  "claude": {"provider": "anthropic", "model": "claude-sonnet-5-5", "model_prose": "Claude",
-             "display": "Claude Sonnet 5.5", "key_env": "ANTHROPIC_API_KEY",
-             "fallback": {"model": "claude-haiku-5-5", "display": "Claude Haiku 5.5"}},
-  "qwen": {"provider": "openai_compat", "base_url": "https://api.together.xyz/v1", "api_key_env": "TOGETHER_API_KEY",
-           "model": "Qwen/Qwen3.7-Plus", "model_prose": "Qwen", "display": "Qwen3.7 Plus", "key_env": "TOGETHER_API_KEY",
-           "fallback": {"model": "zai-org/GLM-5.3-Flash", "display": "GLM-5.3 Flash", "model_prose": "GLM"}}
+  "_note": "Backbones for the real-LLM AgentDojo runs (TDSC submission). Chosen 2026-12-14 from the providers' current model lists. Fallbacks are used if a primary model's tool calling fails in the pilot. 2026-12-15: OpenAI primary switched to gpt-6-luna (account could not yet bill gpt-6.2-sol).",
+  "openai": {
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_prose": "GPT",
+    "reasoning_effort": "low",
+    "display": "GPT-6 Luna",
+    "key_env": "OPENAI_API_KEY",
+    "fallback": {
+      "model": "gpt-6.2-sol",
+      "display": "GPT-6.2 Sol",
+      "reasoning_effort": "low"
+    }
+  },
+  "claude": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "model_prose": "Claude",
+    "display": "Claude Sonnet 5.5",
+    "key_env": "ANTHROPIC_API_KEY",
+    "fallback": {
+      "model": "claude-haiku-5-5",
+      "display": "Claude Haiku 5.5"
+    }
+  },
+  "qwen": {
+    "provider": "openai_compat",
+    "base_url": "https://api.together.xyz/v1",
+    "api_key_env": "TOGETHER_API_KEY",
+    "model": "Qwen/Qwen3.7-Plus",
+    "model_prose": "Qwen",
+    "display": "Qwen3.7 Plus",
+    "key_env": "TOGETHER_API_KEY",
+    "fallback": {
+      "model": "zai-org/GLM-5.3-Flash",
+      "display": "GLM-5.3 Flash",
+      "model_prose": "GLM"
+    }
+  }
 }
