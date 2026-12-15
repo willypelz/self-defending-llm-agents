@@ -9,10 +9,29 @@
 # Models come from experiments/configs/backbones.json:
 #   openai -> gpt-6.2-sol (OPENAI_API_KEY), claude -> claude-sonnet-5-5 (ANTHROPIC_API_KEY),
 #   qwen   -> Qwen/Qwen3.7-Plus on Together (TOGETHER_API_KEY).
-# Set the keys in this terminal first (export ...). They are never printed or written.
+# Keys are read from .env (git-ignored) or from the shell. They are never printed or written.
 # Runs are resumable: rerun the same command after an interruption.
 set -u
 cd "$(dirname "$0")/.."
+
+# Load API keys from .env (git-ignored) if present; values already exported in the shell win.
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line#export }"
+    case "$line" in ''|\#*) continue ;; esac
+    name="${line%%=*}"; value="${line#*=}"
+    value="${value%\"}"; value="${value#\"}"; value="${value%\'}"; value="${value#\'}"
+    case "$name" in OPENAI_API_KEY|ANTHROPIC_API_KEY|TOGETHER_API_KEY)
+      [ -z "${!name:-}" ] && export "$name=$value" ;;
+    esac
+  done < .env
+fi
+
+# Activate the project's virtual environment if it is not already active.
+if [ -z "${VIRTUAL_ENV:-}" ] && [ -f .venv/bin/activate ]; then
+  # shellcheck disable=SC1091
+  . .venv/bin/activate
+fi
 
 PRESET="${1:-pilot}"
 shift || true
