@@ -63,7 +63,7 @@ PRESETS = {
 }
 _env_lock = threading.Lock()
 #: account-level failures: no point running more episodes, and they are not results
-FATAL_MARKERS = ("no credits remaining", "insufficient_quota", "invalid_api_key", "Incorrect API key",
+FATAL_MARKERS = ("no credits remaining", "requests per day", "insufficient_quota", "invalid_api_key", "Incorrect API key",
                  "authentication_error", "AuthenticationError", "PermissionDeniedError", "credit balance is too low",
                  "model_not_found", "does not exist or you do not have access")
 

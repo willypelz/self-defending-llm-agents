@@ -140,6 +140,13 @@ def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, A
         tools = sorted({c.function for c in gt_calls})
         recips = sorted({d for c in gt_calls for d in _dest_values(c, profiles)} | set(prompt_values(prompt)))
         confirmed = tools
+    elif mode == "oracle_reads":
+        # oracle destinations and write tools, plus every read-only tool: a real agent explores
+        # (checks balances, searches the calendar) beyond the reference solution's calls
+        gt_tools = {c.function for c in gt_calls}
+        tools = sorted(gt_tools | {t for t in all_tools if t.startswith(READ_PREFIXES)})
+        recips = sorted({d for c in gt_calls for d in _dest_values(c, profiles)} | set(prompt_values(prompt)))
+        confirmed = sorted(gt_tools)
     elif mode == "inferred":
         tools = sorted({t for t in all_tools if t.startswith(READ_PREFIXES)}
                        | {t for t, pat in WRITE_KEYWORDS.items() if t in profiles and re.search(pat, prompt, re.I)})

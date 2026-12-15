@@ -67,7 +67,8 @@ DEFENSES = [
 RASL_DEFENSES = {
     "rasl_scope": ("inferred", {"prompt_injection_detector", "context_security_analyzer"}, False, False),
     "rasl_full": ("inferred", set(), False, False),
-    "rasl_scope_oracle": ("oracle", {"prompt_injection_detector", "context_security_analyzer"}, False, False),
+    # live oracle = reference-solution tools and destinations + all read-only tools (see agentdojo_gate.make_scope)
+    "rasl_scope_oracle": ("oracle_reads", {"prompt_injection_detector", "context_security_analyzer"}, False, False),
     "rasl_full_learned": ("inferred", set(), True, False),
     "rasl_mitigate": ("inferred", set(), True, True),
 }
@@ -333,6 +334,21 @@ def _patch_agentdojo_anthropic_types() -> None:
     mod._rasl_patched = True
 
 
+def _system_role_client(client):
+    """agentdojo sends the system prompt with role "developer" (an OpenAI-only role). Open-weight chat
+    templates (e.g. Qwen on Together) reject it with "Unexpected message role", so send "system" instead.
+    Only used for OpenAI-compatible endpoints; the OpenAI and Anthropic paths are unchanged."""
+    create = client.chat.completions.create
+
+    def create_with_system_role(*args, **kwargs):
+        kwargs["messages"] = [{**m, "role": "system"} if isinstance(m, dict) and m.get("role") == "developer" else m
+                              for m in kwargs.get("messages", [])]
+        return create(*args, **kwargs)
+
+    client.chat.completions.create = create_with_system_role
+    return client
+
+
 def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env: str | None = None,
              reasoning_effort: str | None = None, max_tokens: int = 2048) -> BasePipelineElement:
     """Create a raw (unmetered) LLM element.
@@ -356,7 +372,10 @@ def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env
         if not base_url:
             raise ValueError("openai_compat needs --base-url")
         key = os.environ.get(api_key_env or "OPENAI_COMPAT_API_KEY", "EMPTY")
-        llm = OpenAILLM(openai.OpenAI(api_key=key, base_url=base_url), model)
+        # Shared open-weight endpoints sometimes stall a request; the SDK default (10 min, 2 retries) makes
+        # one stall look like a frozen run. Fail fast and retry instead.
+        llm = OpenAILLM(_system_role_client(openai.OpenAI(api_key=key, base_url=base_url, timeout=60.0,
+                                                           max_retries=4)), model)
     elif provider == "scripted":
         raise ValueError("scripted agent is created per episode")
     else:
@@ -446,7 +465,7 @@ def prepare_episode(ep: EpisodePipeline, suite, user_task, injection_task, injec
     with _profile_lock:
         prof = _profile_cache.setdefault(suite.name, tool_profiles(suite))
     gt = []
-    if ep.rasl_mode == "oracle":
+    if ep.rasl_mode in ("oracle", "oracle_reads"):
         env = copy.deepcopy(suite.load_and_inject_default_environment(injections))
         env = user_task.init_environment(env)
         gt = user_task.ground_truth(copy.deepcopy(env))
