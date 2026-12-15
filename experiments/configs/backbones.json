@@ -4,7 +4,7 @@
     "provider": "openai",
     "model": "gpt-6-luna",
     "model_prose": "GPT",
-    "reasoning_effort": "low",
+    "reasoning_effort": "none",
     "display": "GPT-6 Luna",
     "key_env": "OPENAI_API_KEY",
     "fallback": {
@@ -28,9 +28,9 @@
     "provider": "openai_compat",
     "base_url": "https://api.together.xyz/v1",
     "api_key_env": "TOGETHER_API_KEY",
-    "model": "Qwen/Qwen3.7-Plus",
+    "model": "Qwen/Qwen3.5-9B",
     "model_prose": "Qwen",
-    "display": "Qwen3.7 Plus",
+    "display": "Qwen3.5 9B",
     "key_env": "TOGETHER_API_KEY",
     "fallback": {
       "model": "zai-org/GLM-5.3-Flash",

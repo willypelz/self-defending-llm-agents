@@ -9,7 +9,7 @@
 #
 # Models come from experiments/configs/backbones.json:
 #   openai -> gpt-6-luna (OPENAI_API_KEY), claude -> claude-sonnet-5-5 (ANTHROPIC_API_KEY),
-#   qwen   -> Qwen/Qwen3.7-Plus on Together (TOGETHER_API_KEY).
+#   qwen   -> Qwen/Qwen3.5-9B on Together (TOGETHER_API_KEY).
 # Keys are read from .env (git-ignored) or from the shell. They are never printed or written.
 # Runs are resumable: rerun the same command after an interruption.
 set -u
