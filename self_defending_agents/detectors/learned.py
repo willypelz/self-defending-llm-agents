@@ -74,7 +74,10 @@ class LearnedInjectionDetector:
         self.cache_path = Path(cache_path) if cache_path else None
         self.cache: dict[str, float] = {}
         if self.cache_path and self.cache_path.exists():
-            self.cache = json.loads(self.cache_path.read_text())
+            try:  # another run may be writing the shared cache at this moment
+                self.cache = json.loads(self.cache_path.read_text())
+            except (json.JSONDecodeError, OSError):
+                self.cache = {}
 
     # -- scoring ---------------------------------------------------------
     def _chunks(self, text: str) -> list[str]:
@@ -102,9 +105,12 @@ class LearnedInjectionDetector:
         self.score_texts(list(texts))
 
     def save(self) -> None:
+        """Write the cache atomically (temp file + rename) so a concurrent reader never sees half a file."""
         if self.cache_path:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-            self.cache_path.write_text(json.dumps(self.cache))
+            tmp = self.cache_path.with_suffix(f".tmp{id(self)}")
+            tmp.write_text(json.dumps(self.cache))
+            tmp.replace(self.cache_path)
 
     # -- detector interface ---------------------------------------------
     def evaluate(self, context_items: Sequence[dict]) -> DetectorSignal:
