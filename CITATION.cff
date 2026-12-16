@@ -19,6 +19,10 @@ authors:
     given-names: Emmanuel Oluwafemi
     orcid: "https://orcid.org/0009-0007-9384-8711"
     affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
+  - family-names: Oluwasegun
+    given-names: Gift Rebecca
+    orcid: "https://orcid.org/0009-0004-6039-9575"
+    affiliation: "Department of Cell and Molecular Biology, University of Rhode Island, Kingston, RI, USA"
 version: 0.4.0
 date-released: "2026-12-14"
 url: "https://github.com/willypelz/self-defending-llm-agents"
@@ -67,6 +71,10 @@ preferred-citation:
       given-names: Emmanuel Oluwafemi
       orcid: "https://orcid.org/0009-0007-9384-8711"
       affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
+    - family-names: Oluwasegun
+      given-names: Gift Rebecca
+      orcid: "https://orcid.org/0009-0004-6039-9575"
+      affiliation: "Department of Cell and Molecular Biology, University of Rhode Island, Kingston, RI, USA"
   version: 0.4.0
   date-released: "2026-12-14"
   url: "https://github.com/willypelz/self-defending-llm-agents"
