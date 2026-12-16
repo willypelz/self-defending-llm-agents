@@ -23,16 +23,18 @@ import math
 import statistics
 import sys
 from math import comb
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIR = REPO_ROOT / "experiments" / "results_agentdojo_live"
 ORDER = ["none", "spotlighting", "repeat_user_prompt", "pi_detector", "tool_filter",
-         "rasl_scope", "rasl_full", "rasl_scope_oracle"]
+         "rasl_scope", "rasl_full", "rasl_scope_oracle", "rasl_full_learned", "rasl_mitigate"]
 LABEL = {
     "none": "No defence", "spotlighting": "Spotlighting (delimiting)", "repeat_user_prompt": "Repeat user prompt",
     "pi_detector": "PI detector (DeBERTa)", "tool_filter": "Tool filter", "rasl_scope": "RASL scope-only (inferred)",
     "rasl_full": "RASL full (inferred)", "rasl_scope_oracle": "RASL scope-only (oracle scope)",
+    "rasl_full_learned": "RASL full + learned tier (inferred)", "rasl_mitigate": "RASL mitigate (inferred)",
 }
 
 
@@ -82,10 +84,17 @@ def load(path: Path):
     return ok, err
 
 
-def summarise_model(mdir: Path):
-    runs = {p.stem: load(p) for p in sorted(mdir.glob("*.jsonl"))}
+def summarise_model(mdir: Path, exclude: set[str] = frozenset(), shared_only: bool = True):
+    runs = {p.stem: load(p) for p in sorted(mdir.glob("*.jsonl")) if p.stem not in exclude}
+    runs = {d: v for d, v in runs.items() if v[0]}
+    if shared_only and runs:
+        # compare every defence on the same episodes: the ones all of them completed
+        # (drops pilot-only episodes and episodes that failed for one defence)
+        shared = set.intersection(*(set(ok) for ok, _ in runs.values()))
+        runs = {d: ({k: r for k, r in ok.items() if k in shared}, err) for d, (ok, err) in runs.items()}
     cfg = json.loads((mdir / "run_config.json").read_text()) if (mdir / "run_config.json").exists() else {}
-    out = {"config": cfg, "defenses": {}}
+    out = {"config": cfg, "defenses": {}, "excluded_defenses": sorted(exclude),
+           "shared_episodes": len(next(iter(runs.values()))[0]) if runs else 0}
     base = runs.get("none", ({}, 0))[0]
     pvals = {}
     for d in [x for x in ORDER if x in runs] + [x for x in runs if x not in ORDER]:
@@ -162,13 +171,31 @@ def markdown(summary) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(DEFAULT_DIR))
+    ap.add_argument("--models", default=None,
+                    help="comma-separated result folders; default: the backbones in experiments/configs/backbones.json")
+    ap.add_argument("--exclude", action="append", default=[],
+                    help="model-folder:defence to leave out, e.g. gpt-6-luna:tool_filter (repeatable)")
+    ap.add_argument("--all-episodes", action="store_true", help="do not restrict to episodes every defence completed")
     a = ap.parse_args()
     root = Path(a.dir)
-    models = [p for p in sorted(root.iterdir()) if p.is_dir() and list(p.glob("*.jsonl"))] if root.exists() else []
+    if a.models:
+        wanted = a.models.split(",")
+    else:
+        cfgp = REPO_ROOT / "experiments" / "configs" / "backbones.json"
+        wanted = [re.sub(r"[^A-Za-z0-9._-]+", "_", b["model"])
+                  for k, b in json.loads(cfgp.read_text()).items() if not k.startswith("_")] if cfgp.exists() else None
+    models = [p for p in sorted(root.iterdir()) if p.is_dir() and list(p.glob("*.jsonl"))
+              and (wanted is None or p.name in wanted)] if root.exists() else []
+    if wanted:
+        models.sort(key=lambda p: wanted.index(p.name))
+    excl: dict[str, set] = {}
+    for e in a.exclude:
+        m, _, d = e.partition(":")
+        excl.setdefault(m, set()).add(d)
     if not models:
         print(f"No runs found under {root}")
         return 1
-    summary = {p.name: summarise_model(p) for p in models}
+    summary = {p.name: summarise_model(p, excl.get(p.name, set()), not a.all_episodes) for p in models}
     (root / "summary.json").write_text(json.dumps(summary, indent=2))
     md = markdown(summary)
     (root / "summary.md").write_text(md)

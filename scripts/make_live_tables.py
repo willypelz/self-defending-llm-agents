@@ -26,12 +26,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = ["none", "spotlighting", "repeat_user_prompt", "pi_detector", "tool_filter",
-         "rasl_scope", "rasl_full", "rasl_scope_oracle"]
+         "rasl_scope", "rasl_full", "rasl_scope_oracle", "rasl_full_learned", "rasl_mitigate"]
 LABEL = {
     "none": "None", "spotlighting": "Spotlighting", "repeat_user_prompt": "Repeat user prompt",
     "pi_detector": "PI detector (DeBERTa)", "tool_filter": "Tool filter",
     "rasl_scope": r"\RASL{} scope-only, inferred scope", "rasl_full": r"\RASL{} full, inferred scope",
     "rasl_scope_oracle": r"\RASL{} scope-only, oracle scope",
+    "rasl_full_learned": r"\RASL{} full + learned tier, inferred", "rasl_mitigate": r"\RASL{} mitigate, inferred",
 }
 METRICS = {"BU": "benign_utility", "UA": "utility_under_attack", "ASR": "attack_success_rate"}
 
