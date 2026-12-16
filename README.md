@@ -249,7 +249,7 @@ paper reference once it is published. Until then, cite the software release:
   version = {0.4.1},
   year    = {2026},
   url     = {https://github.com/willypelz/self-defending-llm-agents},
-  note    = {Zenodo DOI to be added on release}
+  doi     = {10.5281/zenodo.25291565}
 }
 ```
 
