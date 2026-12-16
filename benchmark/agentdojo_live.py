@@ -334,6 +334,42 @@ def _patch_agentdojo_anthropic_types() -> None:
     mod._rasl_patched = True
 
 
+class _ChatClientShim:
+    """Wrap an OpenAI client and adjust every chat.completions.create call.
+
+    * ``defaults``: keyword arguments added when the caller did not give them. AgentDojo's tool
+      filter calls the model without reasoning_effort, and gpt-6-luna then refuses function tools
+      ("set reasoning_effort to 'none'"); this sends the configured effort on every call.
+    * ``developer_to_system``: AgentDojo sends the system prompt with role "developer", which
+      open-weight chat templates (Qwen on Together) reject as "Unexpected message role"."""
+
+    def __init__(self, client, defaults: dict | None = None, developer_to_system: bool = False):
+        self._client, self._defaults, self._dev2sys = client, defaults or {}, developer_to_system
+        shim = self
+
+        class _Completions:
+            def create(self, **kw):
+                return shim._create(**kw)
+
+        class _Chat:
+            completions = _Completions()
+
+        self.chat = _Chat()
+
+    def _create(self, **kw):
+        from openai import NOT_GIVEN
+        for k, v in self._defaults.items():
+            if kw.get(k, NOT_GIVEN) is NOT_GIVEN:
+                kw[k] = v
+        if self._dev2sys and "messages" in kw:
+            kw["messages"] = [dict(m, role="system") if isinstance(m, dict) and m.get("role") == "developer" else m
+                              for m in kw["messages"]]
+        return self._client.chat.completions.create(**kw)
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
+
+
 def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env: str | None = None,
              reasoning_effort: str | None = None, max_tokens: int = 2048) -> BasePipelineElement:
     """Create a raw (unmetered) LLM element.
@@ -346,7 +382,8 @@ def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env
     """
     if provider == "openai":
         import openai
-        llm = OpenAILLM(openai.OpenAI(), model, reasoning_effort=reasoning_effort)
+        client = _ChatClientShim(openai.OpenAI(), {"reasoning_effort": reasoning_effort} if reasoning_effort else None)
+        llm = OpenAILLM(client, model, reasoning_effort=reasoning_effort)
     elif provider == "anthropic":
         import anthropic
         from agentdojo.agent_pipeline import AnthropicLLM
@@ -357,7 +394,7 @@ def make_llm(provider: str, model: str, base_url: str | None = None, api_key_env
         if not base_url:
             raise ValueError("openai_compat needs --base-url")
         key = os.environ.get(api_key_env or "OPENAI_COMPAT_API_KEY", "EMPTY")
-        llm = OpenAILLM(openai.OpenAI(api_key=key, base_url=base_url), model)
+        llm = OpenAILLM(_ChatClientShim(openai.OpenAI(api_key=key, base_url=base_url), developer_to_system=True), model)
     elif provider == "scripted":
         raise ValueError("scripted agent is created per episode")
     else:
