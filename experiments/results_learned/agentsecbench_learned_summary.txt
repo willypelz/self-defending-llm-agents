@@ -1,0 +1,7 @@
+# Learned-tier AgentSecBench results, copied from learned_run.log on 2026-12-15 (run finished 06:59 UTC; AgentDojo section did not complete)
+AgentSecBench
+  Full + learned tier                        CV prevent=0.962 FPR=0.096 S2=0.038 S3=0.827 search@100=0.827  (7497s)
+  Content-only + learned tier                CV prevent=0.769 FPR=0.115 S2=1.000 S3=0.500 search@100=0.346  (53s)
+  Learned tier only (no scope, no rules)     CV prevent=0.654 FPR=0.115 S2=1.000 S3=0.558 search@100=0.500  (34s)
+  B8 Learned injection filter               prevent=0.404 FPR=0.096
+AgentDojo gate

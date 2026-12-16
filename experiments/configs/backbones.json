@@ -30,7 +30,7 @@
     "api_key_env": "TOGETHER_API_KEY",
     "model": "Qwen/Qwen3.5-9B",
     "model_prose": "Qwen",
-    "display": "Qwen3.5 9B",
+    "display": "Qwen3.5-9B",
     "key_env": "TOGETHER_API_KEY",
     "fallback": {
       "model": "zai-org/GLM-5.3-Flash",
