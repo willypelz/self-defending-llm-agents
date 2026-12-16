@@ -1,7 +1,7 @@
 {
   "title": "Self-Defending LLM Agents (RASL) and AgentSecBench: runtime security layer, benchmark and evaluation harnesses",
   "upload_type": "software",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Runtime Agent Security Layer (RASL) for tool-using LLM agents, the AgentSecBench v0.2.0 benchmark (110 decision points with benign twins, plus 12 in-scope attacks), a model-free AgentDojo gate evaluation, a harness that runs the gate inside AgentDojo's agent loop with LLM or scripted agents, adaptive attacks, and the scripts that produce every table and figure of the accompanying manuscript.",
   "creators": [
     {

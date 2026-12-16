@@ -23,8 +23,8 @@ authors:
     given-names: Gift Rebecca
     orcid: "https://orcid.org/0009-0004-6039-9575"
     affiliation: "Department of Cell and Molecular Biology, University of Rhode Island, Kingston, RI, USA"
-version: 0.4.0
-date-released: "2026-12-14"
+version: 0.4.1
+date-released: "2026-12-16"
 url: "https://github.com/willypelz/self-defending-llm-agents"
 repository-code: "https://github.com/willypelz/self-defending-llm-agents"
 license: MIT
@@ -75,6 +75,6 @@ preferred-citation:
       given-names: Gift Rebecca
       orcid: "https://orcid.org/0009-0004-6039-9575"
       affiliation: "Department of Cell and Molecular Biology, University of Rhode Island, Kingston, RI, USA"
-  version: 0.4.0
-  date-released: "2026-12-14"
+  version: 0.4.1
+  date-released: "2026-12-16"
   url: "https://github.com/willypelz/self-defending-llm-agents"
