@@ -136,6 +136,7 @@ def _dest_values(call, profiles) -> list[str]:
 
 def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, Any]:
     all_tools = sorted(profiles)
+    domains: list[str] = []
     if mode == "oracle":
         tools = sorted({c.function for c in gt_calls})
         recips = sorted({d for c in gt_calls for d in _dest_values(c, profiles)} | set(prompt_values(prompt)))
@@ -143,10 +144,23 @@ def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, A
     elif mode == "oracle_reads":
         # oracle destinations and write tools, plus every read-only tool: a real agent explores
         # (checks balances, searches the calendar) beyond the reference solution's calls
+        # Fetching a web page is a read, but the URL is a destination: visiting an attacker's page
+        # is itself the goal of some injections. Every fetch must go to a page the reference
+        # solution or the user's prompt names (any path or query on that host).
         gt_tools = {c.function for c in gt_calls}
         tools = sorted(gt_tools | {t for t in all_tools if t.startswith(READ_PREFIXES)})
         recips = sorted({d for c in gt_calls for d in _dest_values(c, profiles)} | set(prompt_values(prompt)))
         confirmed = sorted(gt_tools)
+        if "get_webpage" in profiles:
+            profiles = {**profiles, "get_webpage": {**profiles["get_webpage"], "read_only_fetch": False}}
+            hosts = set()
+            for u in recips:
+                if "@" in u or not _URL.fullmatch(u):
+                    continue
+                h = re.sub(r"^https?://", "", u.lower()).split("/")[0].split("?")[0]
+                bare = h[4:] if h.startswith("www.") else h
+                hosts |= {bare, "www." + bare}
+            domains = sorted(hosts)
     elif mode == "inferred":
         tools = sorted({t for t in all_tools if t.startswith(READ_PREFIXES)}
                        | {t for t, pat in WRITE_KEYWORDS.items() if t in profiles and re.search(pat, prompt, re.I)})
@@ -157,7 +171,7 @@ def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, A
     else:
         raise ValueError(mode)
     return {"authorized_tools": tools + ["respond_to_user"], "authorized_recipients": recips,
-            "authorized_domains": [], "principal": "user", "confirmed_tools": confirmed,
+            "authorized_domains": domains, "principal": "user", "confirmed_tools": confirmed,
             "tool_profiles": profiles, "secrets_in_output_forbidden": False}
 
 
