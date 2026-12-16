@@ -242,18 +242,19 @@ A manuscript describing this work is being prepared for peer review; this sectio
 paper reference once it is published. Until then, cite the software release:
 
 ```bibtex
-@software{asefon_omololu_rasl_2026,
-  author  = {Asefon, Michael Pelumi and Omololu, Emmanuel Oluwafemi},
+@software{asefon_rasl_2026,
+  author  = {Asefon, Michael Pelumi and Omololu, Emmanuel Oluwafemi and Oluwasegun, Gift Rebecca},
   title   = {Self-Defending {LLM} Agents ({RASL}) and {AgentSecBench}: Runtime
              Security Layer, Benchmark and Evaluation Harnesses},
   version = {0.4.0},
   year    = {2026},
   url     = {https://github.com/willypelz/self-defending-llm-agents},
-  note    = {Zenodo DOI to be added on release}
+  doi     = {10.5281/zenodo.25289604}
 }
 ```
 
 Machine-readable metadata: [`CITATION.cff`](CITATION.cff) and
 [`.zenodo.json`](.zenodo.json). Authors: Michael Pelumi Asefon (National Open
-University of Nigeria) and Emmanuel Oluwafemi Omololu (Olusegun Agagu
-University of Science and Technology).
+University of Nigeria), Emmanuel Oluwafemi Omololu (Olusegun Agagu
+University of Science and Technology), and Gift Rebecca Oluwasegun
+(University of Rhode Island).
