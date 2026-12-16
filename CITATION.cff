@@ -21,6 +21,7 @@ authors:
     affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
   - family-names: Oluwasegun
     given-names: Gift Rebecca
+    orcid: "https://orcid.org/0009-0004-6039-9575"
     affiliation: "University of Rhode Island, USA"
 version: 0.4.0
 date-released: "2026-12-14"
@@ -72,6 +73,7 @@ preferred-citation:
       affiliation: "Department of Computer Science, Olusegun Agagu University of Science and Technology (OAUSTECH), Okitipupa, Ondo State, Nigeria"
     - family-names: Oluwasegun
       given-names: Gift Rebecca
+      orcid: "https://orcid.org/0009-0004-6039-9575"
       affiliation: "University of Rhode Island, USA"
   version: 0.4.0
   date-released: "2026-12-14"
