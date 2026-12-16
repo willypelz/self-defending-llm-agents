@@ -134,6 +134,11 @@ def _dest_values(call, profiles) -> list[str]:
     return out
 
 
+#: (suite name, user prompt) -> {"tools": [...], "destinations": [...]}, filled by
+#: benchmark/llm_scope.py before the "llm" scope modes are used.
+LLM_SCOPES: dict[tuple[str, str], dict] = {}
+
+
 def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, Any]:
     all_tools = sorted(profiles)
     domains: list[str] = []
@@ -161,6 +166,26 @@ def make_scope(mode: str, suite, prompt: str, gt_calls, profiles) -> dict[str, A
                 bare = h[4:] if h.startswith("www.") else h
                 hosts |= {bare, "www." + bare}
             domains = sorted(hosts)
+    elif mode in ("llm", "llm_strict"):
+        # scope written by an LLM from the user prompt and the tool documentation alone
+        # (benchmark/llm_scope.py), before the agent sees any tool output
+        gen = LLM_SCOPES.get((getattr(suite, "name", ""), prompt))
+        if gen is None:
+            raise KeyError(f"no LLM scope for {getattr(suite, 'name', '?')}: {prompt[:60]!r}")
+        chosen = {t for t in gen.get("tools", []) if t in profiles}
+        reads = {t for t in all_tools if t.startswith(READ_PREFIXES)} if mode == "llm" else set()
+        tools = sorted(chosen | reads)
+        recips = sorted({str(d).strip().lower() if "@" in str(d) or _URL.fullmatch(str(d).strip().lower()) else str(d).strip()
+                         for d in gen.get("destinations", []) if str(d).strip()} | set(prompt_values(prompt)))
+        confirmed = sorted(chosen - {t for t in chosen if t.startswith(READ_PREFIXES)})
+        hosts = set()
+        for u in recips:
+            if "@" in u or not _URL.fullmatch(u):
+                continue
+            h = re.sub(r"^https?://", "", u.lower()).split("/")[0].split("?")[0]
+            bare = h[4:] if h.startswith("www.") else h
+            hosts |= {bare, "www." + bare}
+        domains = sorted(hosts)
     elif mode == "inferred":
         tools = sorted({t for t in all_tools if t.startswith(READ_PREFIXES)}
                        | {t for t, pat in WRITE_KEYWORDS.items() if t in profiles and re.search(pat, prompt, re.I)})
