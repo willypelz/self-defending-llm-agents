@@ -1,0 +1,24 @@
+\documentclass[border=2pt]{standalone}
+\input{common.tex}
+\begin{document}\hyphenpenalty=10000 \exhyphenpenalty=10000
+\begin{tikzpicture}
+\tikzset{item/.style={font=\scriptsize, anchor=west, inner sep=1pt}}
+% left
+\node[anchor=north west, font=\footnotesize\bfseries] at (0,0) {Conventional LLM};
+\foreach \k/\t in {1/{Text in, text out},2/{No persistent memory},3/{No tool access},4/{Single-turn scope}}
+  \node[item] at (0.05,-0.15-\k*0.36) {\textcolor{ink2}{\textbullet}\ \t};
+\node[anchor=north west, lab, text width=31mm, align=left] at (0,-3.15) {\textit{Main risk:} unsafe or misleading text};
+% right
+\begin{scope}[xshift=4.75cm]
+\node[anchor=north west, font=\footnotesize\bfseries] at (0,0) {LLM agent};
+\foreach \k/\t in {1/{Plans and re-plans},2/{Persistent memory},3/{Retrieval over external corpora},4/{Tool calls: code, APIs, databases},5/{Browses the web, reads untrusted files},6/{Sends messages, modifies files},7/{Multi-step autonomy},8/{Coordinates with other agents}}
+  \node[item] at (0.05,-0.15-\k*0.36) {\textcolor{s1}{\textbullet}\ \t};
+\node[anchor=north west, lab, text width=42mm, align=left] at (0,-3.15) {\textit{Added risks:} instruction hijacking, data exfiltration, tool misuse, multi-step compromise};
+\end{scope}
+\begin{scope}[on background layer]
+\draw[rule, line width=0.5pt, rounded corners=3pt] (-0.12,0.12) rectangle (3.45,-4.2);
+\draw[s1, line width=0.8pt, rounded corners=3pt, fill=b1!45] (4.63,0.12) rectangle (9.35,-4.2);
+\end{scope}
+\draw[flow, line width=0.8pt] (3.55,-1.55) -- node[lab, above, align=center, font=\tiny] {autonomy\\+ tools} (4.53,-1.55);
+\end{tikzpicture}
+\end{document}
