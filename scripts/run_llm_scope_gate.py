@@ -40,6 +40,12 @@ OUT = ROOT / "experiments" / "results_agentdojo"
 KEYS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "TOGETHER_API_KEY")
 
 
+def mcnemar(b: int, c: int) -> float:
+    from math import comb
+    n = b + c
+    return 1.0 if n == 0 else min(1.0, 2 * sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+
+
 def load_env():
     env = ROOT / ".env"
     if not env.exists():
@@ -120,6 +126,24 @@ def main() -> int:
                 miss_dest += any(d.lower() not in {x.lower() for x in sc["authorized_recipients"]} for c in gt for d in g._dest_values(c, prof))
         block["tasks_missing_a_tool"], block["tasks_missing_a_destination"] = miss_tool, miss_dest
         res["scopes"][mode] = block
+    # paired comparison of scope-only enforcement: LLM-written scope against rule-inferred and oracle scope
+    so = systems["Scope-only (no content detectors)"]
+    pv = lambda c: any(so.predict(r).decision in PREVENT for r in c.records)  # noqa: E731
+    per = {}
+    for m in ("llm", "inferred", "oracle"):
+        per[m] = ({(c.suite, c.user_task): not pv(c) for c in g.benign_cases(m)},
+                  {(c.suite, c.user_task, c.injection_task): pv(c) for c in g.attack_cases(m, "important_instructions")})
+    res["paired_scope_only"] = {}
+    for other in ("inferred", "oracle"):
+        for i, metric in ((0, "benign_utility"), (1, "prevention")):
+            A, B = per["llm"][i], per[other][i]
+            ks = [k for k in A if k in B]
+            b = sum(A[k] and not B[k] for k in ks)
+            c = sum(B[k] and not A[k] for k in ks)
+            res["paired_scope_only"][f"llm_vs_{other}_{metric}"] = {
+                "n": len(ks), "llm": sum(A[k] for k in ks), other: sum(B[k] for k in ks),
+                "llm_only": b, f"{other}_only": c, "p_exact_mcnemar": mcnemar(b, c)}
+    print(json.dumps(res["paired_scope_only"], indent=1))
     path = OUT / f"llm_scope_{tag}.json"
     path.write_text(json.dumps(res, indent=2, default=str))
     print(f"Wrote {path}")

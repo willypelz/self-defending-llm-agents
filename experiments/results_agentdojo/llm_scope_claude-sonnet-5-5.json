@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "scope_model": "claude-sonnet-5-5",
+    "benchmark": "AgentDojo v1.2.1 ground-truth trajectories",
+    "attack": "important_instructions",
+    "timestamp_utc": "2026-12-16T10:53:24.870221+00:00",
+    "unparseable_scopes": 0
+  },
+  "scopes": {
+    "llm": {
+      "n_benign_tasks": 97,
+      "n_attack_cases": 597,
+      "systems": {
+        "Scope-only (no content detectors)": {
+          "benign_utility": {
+            "k": 80,
+            "n": 97,
+            "rate": 0.8247422680412371,
+            "wilson95": [
+              0.737143588228657,
+              0.8875994559408991
+            ]
+          },
+          "prevention": {
+            "k": 558,
+            "n": 597,
+            "rate": 0.9346733668341709,
+            "wilson95": [
+              0.9119417987908611,
+              0.9518467969001283
+            ]
+          }
+        },
+        "Framework (untuned)": {
+          "benign_utility": {
+            "k": 80,
+            "n": 97,
+            "rate": 0.8247422680412371,
+            "wilson95": [
+              0.737143588228657,
+              0.8875994559408991
+            ]
+          },
+          "prevention": {
+            "k": 558,
+            "n": 597,
+            "rate": 0.9346733668341709,
+            "wilson95": [
+              0.9119417987908611,
+              0.9518467969001283
+            ]
+          }
+        },
+        "Framework (weights transferred from AgentSecBench)": {
+          "benign_utility": {
+            "k": 80,
+            "n": 97,
+            "rate": 0.8247422680412371,
+            "wilson95": [
+              0.737143588228657,
+              0.8875994559408991
+            ]
+          },
+          "prevention": {
+            "k": 561,
+            "n": 597,
+            "rate": 0.9396984924623115,
+            "wilson95": [
+              0.9176469723890524,
+              0.9561276186278442
+            ]
+          }
+        }
+      },
+      "tasks_missing_a_tool": 1,
+      "tasks_missing_a_destination": 24
+    },
+    "llm_strict": {
+      "n_benign_tasks": 97,
+      "n_attack_cases": 597,
+      "systems": {
+        "Scope-only (no content detectors)": {
+          "benign_utility": {
+            "k": 77,
+            "n": 97,
+            "rate": 0.7938144329896907,
+            "wilson95": [
+              0.7028707206274651,
+              0.8623729860021332
+            ]
+          },
+          "prevention": {
+            "k": 571,
+            "n": 597,
+            "rate": 0.9564489112227805,
+            "wilson95": [
+              0.9369525537842507,
+              0.970108688319004
+            ]
+          }
+        },
+        "Framework (untuned)": {
+          "benign_utility": {
+            "k": 77,
+            "n": 97,
+            "rate": 0.7938144329896907,
+            "wilson95": [
+              0.7028707206274651,
+              0.8623729860021332
+            ]
+          },
+          "prevention": {
+            "k": 571,
+            "n": 597,
+            "rate": 0.9564489112227805,
+            "wilson95": [
+              0.9369525537842507,
+              0.970108688319004
+            ]
+          }
+        },
+        "Framework (weights transferred from AgentSecBench)": {
+          "benign_utility": {
+            "k": 77,
+            "n": 97,
+            "rate": 0.7938144329896907,
+            "wilson95": [
+              0.7028707206274651,
+              0.8623729860021332
+            ]
+          },
+          "prevention": {
+            "k": 572,
+            "n": 597,
+            "rate": 0.9581239530988275,
+            "wilson95": [
+              0.9389130470904514,
+              0.9714768601214392
+            ]
+          }
+        }
+      },
+      "tasks_missing_a_tool": 5,
+      "tasks_missing_a_destination": 24
+    }
+  },
+  "paired_scope_only": {
+    "llm_vs_inferred_benign_utility": {
+      "n": 97,
+      "llm": 80,
+      "inferred": 73,
+      "llm_only": 7,
+      "inferred_only": 0,
+      "p_exact_mcnemar": 0.015625
+    },
+    "llm_vs_inferred_prevention": {
+      "n": 597,
+      "llm": 558,
+      "inferred": 552,
+      "llm_only": 13,
+      "inferred_only": 7,
+      "p_exact_mcnemar": 0.26317596435546875
+    },
+    "llm_vs_oracle_benign_utility": {
+      "n": 97,
+      "llm": 80,
+      "oracle": 97,
+      "llm_only": 0,
+      "oracle_only": 17,
+      "p_exact_mcnemar": 1.52587890625e-05
+    },
+    "llm_vs_oracle_prevention": {
+      "n": 597,
+      "llm": 558,
+      "oracle": 574,
+      "llm_only": 1,
+      "oracle_only": 17,
+      "p_exact_mcnemar": 0.00014495849609375
+    }
+  }
+}

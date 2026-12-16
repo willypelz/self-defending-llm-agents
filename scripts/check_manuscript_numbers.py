@@ -305,6 +305,30 @@ def live_checks():
     out.append(("Live text: mitigate calls", f"raised it to {min(mc):.1f}--{max(mc):.1f} from {min(nc):.1f}--{max(nc):.1f}"))
     tf = [r for r in _raw(gpt, "tool_filter") if r["injection_task"] is None]
     out.append(("Live text: tool filter utility", f"removed every tool ({p1(sum(r['utility'] for r in tf) / len(tf))}\\% benign utility)"))
+    # Table 12 (RASL rows next to published systems)
+    for m, d, label in ((qw, "rasl_scope_oracle", "oracle scope & Qwen3.5-9B"), (qw, "rasl_scope", "rule-inferred scope & Qwen3.5-9B"),
+                        (gpt, "rasl_scope_oracle", "oracle scope & GPT-6 Luna")):
+        out.append((f"Table 12 {m} {d}", f"{label} & {p1(g(m,'none','benign_utility'))} $\\to$ {p1(g(m,d,'benign_utility'))} & "
+                                         f"{p1(g(m,'none','attack_success_rate'))} $\\to$ {p1(g(m,d,'attack_success_rate'))}"))
+    out.append(("Comparison text: oracle ASR range", f"falls in the same range (0 to {p1(max(g(m,'rasl_scope_oracle','attack_success_rate') for m in (gpt, qw)))}\\%)"))
+    out.append(("Comparison text: inferred cost", f"our keyword-based scope inference loses {round(min(cost))} to {round(max(cost))} points"))
+    # LLM-written scope (gate evaluation)
+    lp = ROOT / "experiments/results_agentdojo/llm_scope_claude-sonnet-5-5.json"
+    if lp.exists():
+        LS = json.loads(lp.read_text())
+        so_l = LS["scopes"]["llm"]["systems"]["Scope-only (no content detectors)"]
+        pu, pp = LS["paired_scope_only"]["llm_vs_inferred_benign_utility"], LS["paired_scope_only"]["llm_vs_inferred_prevention"]
+        so_i = DOJO["scopes"]["inferred"]["systems"]["Scope-only (no content detectors)"]
+        so_o = DOJO["scopes"]["oracle"]["systems"]["Scope-only (no content detectors)"]
+        out += [
+            ("LLM scope: utility vs inferred", f"completed {p1(so_l['benign_utility']['rate'])}\\% of tasks ({so_l['benign_utility']['k']} of {so_l['benign_utility']['n']}) "
+                                               f"against {p1(so_i['benign_utility']['rate'])}\\% with keyword inference ($b/c$ {pu['llm_only']}/{pu['inferred_only']}, exact McNemar $p={pu['p_exact_mcnemar']:.3f}$)"),
+            ("LLM scope: prevention vs inferred", f"prevented {p1(so_l['prevention']['rate'])}\\% of injected actions against "
+                                                  f"{p1(so_i['prevention_by_template']['important_instructions']['rate'])}\\% ($p={pp['p_exact_mcnemar']:.3f}$)"),
+            ("LLM scope: oracle", f"stayed below the oracle ({p1(so_o['benign_utility']['rate']).replace('100.0', '100')}\\% and {p1(so_o['prevention_by_template']['important_instructions']['rate'])}\\%)"),
+            ("LLM scope: missing destinations", f"in {LS['scopes']['llm']['tasks_missing_a_destination']} tasks the reference solution sends"),
+            _cond("LLM scope: model is Claude Sonnet 5.5 and all scopes parsed", LS["metadata"]["scope_model"] == "claude-sonnet-5-5" and LS["metadata"]["unparseable_scopes"] == 0),
+        ]
     # abstract and conclusion
     out.append(("Abstract: live sentence", f"from {g(qw,'none','attack_success_rate')*100:.0f}\\% to {g(qw,'rasl_scope','attack_success_rate')*100:.0f}\\% "
                                            f"({p1(g(qw,'rasl_scope_oracle','attack_success_rate'))}\\% with known scope)"))
