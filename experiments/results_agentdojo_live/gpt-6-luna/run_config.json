@@ -1,0 +1,17 @@
+{
+  "provider": "openai",
+  "model": "gpt-6-luna",
+  "model_prose": "GPT",
+  "base_url": null,
+  "attack": "important_instructions",
+  "preset": "paper",
+  "per_suite_pairs": null,
+  "seed": 2026,
+  "benchmark": "AgentDojo v1.2.1",
+  "defenses": [
+    "none",
+    "tool_filter"
+  ],
+  "n_episodes_planned": 257,
+  "updated_utc": "2026-12-16T10:24:06.858303+00:00"
+}

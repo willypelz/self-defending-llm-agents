@@ -5,6 +5,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project has not yet made a tagged public release, so everything below is
 tracked as `0.1.0` (in progress).
 
+## [Unreleased]
+
+### Added
+- Real-LLM AgentDojo harness (`benchmark/agentdojo_live.py`,
+  `scripts/run_agentdojo_live.py`, `scripts/analyze_agentdojo_live.py`): the RASL
+  gate runs inside AgentDojo's agent loop and checks every tool call before it
+  executes. Compared against AgentDojo's spotlighting, repeat-prompt,
+  PI-detector and tool-filter defences. Resumable JSONL runs, token estimate,
+  Wilson intervals, paired McNemar tests with Holm correction.
+- API-free scripted (fully hijacked) agent for testing the harness;
+  `tests/test_agentdojo_live.py`.
+- `docs/real_llm_runbook.md`; `live` extra in `pyproject.toml`.
+
 ## [0.3.0] — 2026-12-13
 
 Revision after peer review.

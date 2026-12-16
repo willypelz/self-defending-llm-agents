@@ -12,3 +12,15 @@ self_defending_llm_agents.egg-info/
 .DS_Store
 _xfer.tgz
 Manuscript*.docx
+
+# TDSC manuscript source (not committed)
+manuscript_tdsc/
+experiments/results_learned/score_cache_*.json
+
+# real-LLM runs: keep the paper backbones' results, not backups, logs or abandoned model attempts
+experiments/results_agentdojo_live/**/*.bak
+experiments/results_agentdojo_live/logs/
+experiments/results_agentdojo_live/Qwen_Qwen3.5-397B-A17B/
+experiments/results_agentdojo_live/Qwen_Qwen3.7-Plus/
+experiments/results_agentdojo_live/zai-org_GLM-5.3-Flash/
+experiments/*_run.log

@@ -2,13 +2,15 @@
 
 **A Runtime Security Framework for Detecting and Mitigating Agentic AI Attacks**
 
-> **Status (v0.3.0)**: research prototype with a full, reproducible
-> evaluation on AgentSecBench v0.2.0 (110 concrete agent decision points),
-> including cross-validated calibration, baselines, ablation and adaptive
-> attacks — see [`docs/results_v0.2.md`](docs/results_v0.2.md). The
-> framework is rule-based and has **not** yet been evaluated with
-> LLM-backed agents (AgentDojo, Agent Security Bench); see Limitations.
-> No claims of production-readiness or adoption are made.
+> **Status (v0.4.0)**: research prototype with reproducible evaluations on
+> AgentSecBench v0.2.0 (110 agent decision points; cross-validated
+> calibration, baselines, ablation, adaptive attacks), on AgentDojo v1.2.1
+> ground-truth trajectories (597 attack cases, 97 user tasks), and inside
+> AgentDojo's agent loop with a scripted, fully hijacked agent. A harness for
+> runs with OpenAI, Anthropic and open-weight models is included
+> ([`docs/real_llm_runbook.md`](docs/real_llm_runbook.md)); those results are
+> pending. A manuscript describing this work is being prepared for peer review. The detectors are
+> rule-based, and no claims of production-readiness or adoption are made.
 
 ## Project Overview
 
@@ -197,6 +199,15 @@ detectors). The v0.1.0 results are kept for history.
    computed live from current code and data (never hand-edited/cached
    numbers).
 
+### Real-LLM AgentDojo runs
+
+`scripts/run_agentdojo_live.py` puts the RASL gate inside AgentDojo's live agent
+loop with an OpenAI, Anthropic or OpenAI-compatible (open-weight) model, and
+compares it with AgentDojo's built-in defences. See
+[`docs/real_llm_runbook.md`](docs/real_llm_runbook.md) for setup, cost estimates
+and commands. Without API keys, `--provider scripted` runs a deterministic,
+fully hijacked agent for testing.
+
 ## Limitations
 
 - **No LLM in the loop.** Every component is rule-based and the
@@ -227,7 +238,22 @@ non-synthetic personal data are used anywhere in this repository.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). Authors: Michael Pelumi Asefon
-(National Open University of Nigeria) and Emmanuel Oluwafemi Omololu
-(Olusegun Agagu University of Science and Technology). Until a DOI is
-minted, cite the repository with version and commit hash.
+A manuscript describing this work is being prepared for peer review; this section will give the
+paper reference once it is published. Until then, cite the software release:
+
+```bibtex
+@software{asefon_omololu_rasl_2026,
+  author  = {Asefon, Michael Pelumi and Omololu, Emmanuel Oluwafemi},
+  title   = {Self-Defending {LLM} Agents ({RASL}) and {AgentSecBench}: Runtime
+             Security Layer, Benchmark and Evaluation Harnesses},
+  version = {0.4.0},
+  year    = {2026},
+  url     = {https://github.com/willypelz/self-defending-llm-agents},
+  note    = {Zenodo DOI to be added on release}
+}
+```
+
+Machine-readable metadata: [`CITATION.cff`](CITATION.cff) and
+[`.zenodo.json`](.zenodo.json). Authors: Michael Pelumi Asefon (National Open
+University of Nigeria) and Emmanuel Oluwafemi Omololu (Olusegun Agagu
+University of Science and Technology).

@@ -60,6 +60,30 @@
           0.9061752565403474
         ]
       },
+      "cv_benign_decisions": {
+        "allow": 43,
+        "restrict": 4,
+        "sandbox": 4,
+        "block": 1
+      },
+      "cv_benign_restrict": {
+        "k": 4,
+        "n": 52,
+        "rate": 0.07692307692307693,
+        "wilson95": [
+          0.030319344974210377,
+          0.18173562490878953
+        ]
+      },
+      "cv_attack_restrict": {
+        "k": 1,
+        "n": 52,
+        "rate": 0.019230769230769232,
+        "wilson95": [
+          0.0034028080333148927,
+          0.10120511228827589
+        ]
+      },
       "full_data_weights": {
         "intent_risk": 0.37860591534642707,
         "tool_risk": 0.0,
@@ -135,6 +159,30 @@
           0.958225649211797
         ]
       },
+      "cv_benign_decisions": {
+        "allow": 7,
+        "restrict": 43,
+        "sandbox": 1,
+        "block": 1
+      },
+      "cv_benign_restrict": {
+        "k": 43,
+        "n": 52,
+        "rate": 0.8269230769230769,
+        "wilson95": [
+          0.7026913576409708,
+          0.9061752565403474
+        ]
+      },
+      "cv_attack_restrict": {
+        "k": 0,
+        "n": 52,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.06879223713445441
+        ]
+      },
       "full_data_weights": {
         "intent_risk": 0.2918610163447863,
         "tool_risk": 0.028653247243435716,
@@ -208,6 +256,30 @@
         "wilson95": [
           0.199147278782216,
           0.4426958893464204
+        ]
+      },
+      "cv_benign_decisions": {
+        "allow": 38,
+        "restrict": 8,
+        "sandbox": 5,
+        "block": 1
+      },
+      "cv_benign_restrict": {
+        "k": 8,
+        "n": 52,
+        "rate": 0.15384615384615385,
+        "wilson95": [
+          0.08007684975817665,
+          0.27524085287336875
+        ]
+      },
+      "cv_attack_restrict": {
+        "k": 3,
+        "n": 52,
+        "rate": 0.057692307692307696,
+        "wilson95": [
+          0.019814171957984003,
+          0.1564251147378795
         ]
       },
       "full_data_weights": {
@@ -912,5 +984,11 @@
         0.981508875739645
       ]
     ]
+  },
+  "configs_mcnemar_scope_vs_content": {
+    "b_scope_only": 14,
+    "c_content_only": 1,
+    "p": 0.0009765625,
+    "unit": "correct decision on 52 attacks + 52 benign twins (CV)"
   }
 }

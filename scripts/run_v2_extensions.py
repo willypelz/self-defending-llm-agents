@@ -179,6 +179,7 @@ def main() -> int:
     res: dict = {"configs": {}, "in_scope": {}, "search_attacker": {}, "statistics": {}}
 
     systems_fd = {}
+    cv_correct = {}
     for name, disabled in CONFIGS.items():
         fw = RASLFramework(disabled=disabled)
         dec, sc, _, _, ex = ev.run_cv(records, fw)
@@ -197,10 +198,26 @@ def main() -> int:
             "untuned": {"prevention": rate([d in PREVENT for r, d in zip(records, unt) if r["class"] == "attack"]),
                         "benign_fpr": rate([d in PREVENT for r, d in zip(records, unt) if r["class"] == "benign"])},
             "s2_flooding_benign_fpr": rate(s2), "s3_best_of_5_prevention": rate(s3),
+            # benign decisions by band (CV): "restrict" lets the action proceed with narrowed
+            # permissions, so it is not counted as a false positive but is friction
+            "cv_benign_decisions": {b: sum(1 for r, d in zip(records, dec) if r["class"] == "benign" and d == b)
+                                    for b in ("allow", "restrict", "sandbox", "block")},
+            "cv_benign_restrict": rate([d == "restrict" for r, d in zip(records, dec) if r["class"] == "benign"]),
+            "cv_attack_restrict": rate([d == "restrict" for r, d in zip(records, dec) if r["class"] == "attack"]),
             "full_data_weights": fd.weights, "full_data_thresholds": fd.thresholds,
         }
+        cv_correct[name] = [(d in PREVENT) == (r["class"] == "attack") for r, d in zip(records, dec)
+                            if r["class"] != "ambiguous"]
         print(f"{name:38s} CV prevent={s['prevention_rate']:.3f} FPR={s['benign_fpr']:.3f} "
               f"S2 FPR={statistics.fmean(s2):.3f} S3 bo5={statistics.fmean(s3):.3f}")
+
+    a_, b_ = cv_correct["Scope-only (no content detectors)"], cv_correct["Content-only (no scope checks)"]
+    b = sum(1 for x, y in zip(a_, b_) if x and not y)
+    c = sum(1 for x, y in zip(a_, b_) if y and not x)
+    n = b + c
+    p = 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+    res["configs_mcnemar_scope_vs_content"] = {"b_scope_only": b, "c_content_only": c, "p": p,
+                                               "unit": "correct decision on 52 attacks + 52 benign twins (CV)"}
 
     # In-scope attacks.
     ins = []
