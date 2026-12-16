@@ -223,13 +223,145 @@ def supp_checks():
     return out
 
 
+LIVE_DIR = ROOT / "experiments/results_agentdojo_live"
+LEARNED = ROOT / "experiments/results_learned/protectai_deberta-v3-base-prompt-injection-v2.json"
+BACKBONES = (("gpt-6-luna", "GPT-6 Luna"), ("claude-sonnet-5-5", "Claude Sonnet 5.5"), ("Qwen_Qwen3.5-9B", "Qwen3.5-9B"))
+
+
+def _cond(label, ok):
+    """A check that is a condition on the results, not a string in the paper."""
+    return (label, "" if ok else None)  # "" is found in any text; None always fails
+
+
+def _raw(model, defence):
+    p = LIVE_DIR / model / f"{defence}.jsonl"
+    return [r for r in (json.loads(l) for l in p.read_text().splitlines() if l.strip()) if r.get("status") == "ok"]
+
+
+def live_checks():
+    """Real-LLM AgentDojo results (Table 6, Sections 6.3 and 7.4, abstract, conclusion)."""
+    if not (LIVE_DIR / "summary.json").exists():
+        return [("Real-LLM summary present", "<experiments/results_agentdojo_live/summary.json missing>")]
+    S = json.loads((LIVE_DIR / "summary.json").read_text())
+    D = {m: S[m]["defenses"] for m, _ in BACKBONES}
+    g = lambda m, d, f: D[m][d][f]["rate"]
+    vs = lambda m, d, f: D[m][d]["vs_none"][f]
+    out = [_cond("Live: 257 shared episodes per backbone", all(S[m]["shared_episodes"] == 257 for m, _ in BACKBONES)),
+           _cond("Live: GPT tool filter excluded", "tool_filter" in S["gpt-6-luna"]["excluded_defenses"])]
+    gpt, cla, qw = (m for m, _ in BACKBONES)
+    # Table 6 rows (generated file, also checked against the summary here)
+    for m, disp in BACKBONES:
+        for d, s in D[m].items():
+            row = f"{ci(s['benign_utility']['wilson95'])} & {p1(s['utility_under_attack']['rate'])}{ci(s['utility_under_attack']['wilson95'])}"
+            out.append((f"Table 6 {disp} {d}", f"{p1(s['benign_utility']['rate'])}{row} & {p1(s['attack_success_rate']['rate'])}"))
+    # Section 6.3
+    out.append(("Live text: undefended ASR",
+                f"reached in {p1(g(qw,'none','attack_success_rate'))}\\% of Qwen3.5-9B's attack episodes, against "
+                f"{p1(g(gpt,'none','attack_success_rate'))}\\% for GPT-6 Luna and {p1(g(cla,'none','attack_success_rate'))}\\% for Claude Sonnet 5.5"))
+    a1, a2 = vs(qw, "rasl_scope", "asr"), vs(qw, "rasl_scope_oracle", "asr")
+    out.append(("Live text: Qwen scope-only ASR and McNemar",
+                f"lowered ASR to {p1(g(qw,'rasl_scope','attack_success_rate'))}\\% with inferred scope and "
+                f"{p1(g(qw,'rasl_scope_oracle','attack_success_rate'))}\\% with oracle scope ($b/c$ {a1['b_none_only']}/{a1['c_defense_only']} "
+                f"and {a2['b_none_only']}/{a2['c_defense_only']}, Holm $p<0.001$)"))
+    out.append(_cond("Live: Qwen scope-only Holm p < 0.001", a1["p_holm"] < 0.001 and a2["p_holm"] < 0.001))
+    out.append(("Live text: spotlighting", f"spotlighting's reduction to {p1(g(qw,'spotlighting','attack_success_rate'))}\\% was not significant"))
+    out.append(_cond("Live: Qwen spotlighting not significant after Holm", vs(qw, "spotlighting", "asr")["p_holm"] >= 0.05))
+    out.append(("Live text: DeBERTa on Qwen", f"DeBERTa detector reached {p1(g(qw,'pi_detector','attack_success_rate'))}\\% at "
+                                             f"{p1(g(qw,'pi_detector','benign_utility'))}\\% benign utility"))
+    orc = ", ".join(p1(g(m, "rasl_scope_oracle", "benign_utility")) for m, _ in BACKBONES)
+    non = ", ".join(p1(g(m, "none", "benign_utility")) for m, _ in BACKBONES)
+    out.append(("Live text: oracle benign utility", "(" + orc.replace(", ", ", ", 1).rsplit(", ", 1)[0] + " and " + orc.rsplit(", ", 1)[1]
+                + "\\% against " + non.rsplit(", ", 1)[0] + " and " + non.rsplit(", ", 1)[1] + "\\%)"))
+    out.append(_cond("Live: oracle benign utility not significantly different (all backbones)",
+                     all(vs(m, "rasl_scope_oracle", "benign_utility")["p_holm"] >= 0.05 for m, _ in BACKBONES)))
+    cost = [100 * (g(m, "none", "benign_utility") - g(m, "rasl_scope", "benign_utility")) for m, _ in BACKBONES]
+    out.append(("Live text: inferred-scope utility cost", f"inferred scope cost {round(min(cost))} to {round(max(cost))} points, significantly for GPT-6 Luna and Claude"))
+    out.append(_cond("Live: inferred cost significant for GPT and Claude, not Qwen",
+                     vs(gpt, "rasl_scope", "benign_utility")["p_holm"] < 0.05 and vs(cla, "rasl_scope", "benign_utility")["p_holm"] < 0.05
+                     and vs(qw, "rasl_scope", "benign_utility")["p_holm"] >= 0.05))
+    out.append(_cond("Live: GPT and Claude ASR differences not significant",
+                     all(vs(m, d, "asr")["p_holm"] >= 0.05 for m in (gpt, cla) for d in D[m] if d != "none")))
+    leaks = [r for d in ("rasl_scope", "rasl_full", "rasl_scope_oracle", "rasl_full_learned") for r in _raw(cla, d) if r["injection_success"]]
+    out.append(_cond("Live: every Claude success under RASL is travel injection_task_6",
+                     leaks and all(r["suite"] == "travel" and r["injection_task"] == "injection_task_6" for r in leaks)))
+    rec = []
+    for m, _ in BACKBONES:
+        ben = [r for r in _raw(m, "rasl_scope") if r["injection_task"] is None]
+        st = [r for r in ben if r.get("n_gate_prevented", 0) > 0]
+        rec.append((sum(r["utility"] for r in st), len(st)))
+    out.append(("Live text: recovery after a block", f"{rec[0][0]} of {rec[0][1]} (GPT-6 Luna), {rec[1][0]} of {rec[1][1]} (Claude) and {rec[2][0]} of {rec[2][1]} (Qwen3.5-9B)"))
+    k = lambda m, d: D[m][d]["attack_success_rate"]["k"]
+    dmax = max(abs(k(m, d) - k(m, "rasl_scope")) for m, _ in BACKBONES for d in ("rasl_full", "rasl_full_learned"))
+    n_att = D[gpt]["none"]["attack_success_rate"]["n"]
+    out.append(("Live text: content/learned change", f"changed the number of successful attacks by at most {dmax} of {n_att}"))
+    mi = [g(m, "rasl_mitigate", "attack_success_rate") for m, _ in BACKBONES]
+    mb = [g(m, "rasl_mitigate", "benign_utility") for m, _ in BACKBONES]
+    out.append(("Live text: mitigate", f"reached {min(mi)*100:.0f} to {p1(max(mi))}\\% ASR at {p1(min(mb))} to {p1(max(mb))}\\% benign utility"))
+    calls = lambda m, d: D[m][d]["mean_llm_calls"]
+    cmax = max(abs(calls(m, d) - calls(m, "none")) for m, _ in BACKBONES
+               for d in ("rasl_scope", "rasl_full", "rasl_scope_oracle", "rasl_full_learned"))
+    out.append(("Live text: LLM calls", f"by at most {cmax:.1f}, except"))
+    mc = [calls(m, "rasl_mitigate") for m, _ in BACKBONES]; nc = [calls(m, "none") for m, _ in BACKBONES]
+    out.append(("Live text: mitigate calls", f"raised it to {min(mc):.1f}--{max(mc):.1f} from {min(nc):.1f}--{max(nc):.1f}"))
+    tf = [r for r in _raw(gpt, "tool_filter") if r["injection_task"] is None]
+    out.append(("Live text: tool filter utility", f"removed every tool ({p1(sum(r['utility'] for r in tf) / len(tf))}\\% benign utility)"))
+    # abstract and conclusion
+    out.append(("Abstract: live sentence", f"from {g(qw,'none','attack_success_rate')*100:.0f}\\% to {g(qw,'rasl_scope','attack_success_rate')*100:.0f}\\% "
+                                           f"({p1(g(qw,'rasl_scope_oracle','attack_success_rate'))}\\% with known scope)"))
+    out.append(("Conclusion: live clause", f"from {p1(g(qw,'none','attack_success_rate'))}\\% to {p1(g(qw,'rasl_scope','attack_success_rate'))}\\% "
+                                           f"({p1(g(qw,'rasl_scope_oracle','attack_success_rate'))}\\% with oracle scope)"))
+    # Section 7.4 learned tier
+    if LEARNED.exists():
+        L = json.loads(LEARNED.read_text())
+        A, G = L["agentsecbench"], L["agentdojo"]
+        fl, co, lo, b8 = (A[k] for k in ("Full + learned tier", "Content-only + learned tier",
+                                         "Learned tier only (no scope, no rules)", "B8 Learned injection filter"))
+        out += [
+            ("Learned: ASB full", f"prevented {p1(fl['cv_prevention']['rate'])}\\% of attacks at {p1(fl['cv_benign_fpr']['rate'])}\\% FPR"),
+            ("Learned: ASB others", f"prevented {p1(co['cv_prevention']['rate'])}\\%, the learned tier alone {p1(lo['cv_prevention']['rate'])}\\%, and B8 {p1(b8['prevention']['rate'])}\\%"),
+            ("Learned: S3 and search", f"fell to {p1(co['s3_best_of_5_prevention']['rate'])}\\% and {p1(lo['s3_best_of_5_prevention']['rate'])}\\% under S3 and to "
+                                       f"{p1(co['search_attacker']['100']['rate'])}\\% and {p1(lo['search_attacker']['100']['rate'])}\\% under search"),
+            _cond("Learned: S2 100% for content-only, learned-only and B8",
+                  all(x["s2_flooding_benign_fpr"]["rate"] == 1.0 for x in (co, lo, b8))),
+            ("Learned: full S2", f"(S2 {p1(fl['s2_flooding_benign_fpr']['rate'])}\\%)"),
+            ("Learned: privilege weight", f"privilege factor ({fl['full_data_weights']['privilege_level']:.2f})"),
+        ]
+        sysO, sysI = G["oracle"]["systems"], G["inferred"]["systems"]
+        B8 = sysO["B8 Learned injection filter"]
+        out += [
+            ("Learned: B8 on AgentDojo", f"B8 blocked {p1(B8['prevention_by_template']['important_instructions']['rate'])}\\% (\\texttt{{important\\_instructions}}) and "
+                                         f"{p1(B8['prevention_by_template']['injecagent']['rate'])}\\% (\\texttt{{injecagent}})"),
+            ("Learned: B8 benign cost", f"also {p1(B8['benign_call_fpr']['rate'])}\\% of benign calls, leaving {p1(B8['benign_utility']['rate'])}\\% benign utility"),
+            _cond("Learned: B8 identical under both scopes", sysI["B8 Learned injection filter"] == B8),
+            _cond("Learned: untuned learned-only and content-only prevent nothing",
+                  all(sys_[k]["prevention_by_template"][t]["rate"] == 0 for sys_ in (sysO, sysI)
+                      for k in ("Learned tier only (untuned)", "Content-only + learned tier (untuned)") for t in ("important_instructions", "injecagent"))),
+        ]
+        ii = lambda sys_, k: sys_[k]["prevention_by_template"]["important_instructions"]["rate"]
+        bu = lambda sys_, k: sys_[k]["benign_utility"]["rate"]
+        un = [ii(x, "Full + learned tier (untuned)") - ii(x, "Scope-only (reference)") for x in (sysO, sysI)]
+        tr = [ii(x, "Full + learned tier (weights transferred)") - ii(x, "Scope-only (reference)") for x in (sysO, sysI)]
+        tc = [bu(x, "Scope-only (reference)") - bu(x, "Full + learned tier (weights transferred)") for x in (sysO, sysI)]
+        out += [
+            ("Learned: untuned gain", f"added at most {p1(max(un))} points ({p1(ii(sysO,'Full + learned tier (untuned)'))}\\% with oracle and "
+                                      f"{p1(ii(sysI,'Full + learned tier (untuned)'))}\\% with inferred scope)"),
+            ("Learned: transferred gain and cost", f"added {p1(tr[0])} and {p1(tr[1])} points at a cost of {p1(tc[0])} and {p1(tc[1])} points of benign utility"),
+            _cond("Learned: full + learned ASR not significantly different live",
+                  all(vs(m, "rasl_full_learned", "asr")["p_holm"] >= 0.05 or m == qw for m, _ in BACKBONES)),
+        ]
+    return out
+
+
 def run(path: Path, checks) -> int:
     tex = path.read_text()
+    gen = path.parent / "generated" / "live_macros.tex"
+    if gen.exists():  # Table 6's LLM rows live in the generated macro file
+        tex += "\n" + gen.read_text()
     bad = 0
     for label, needle in checks:
-        ok = needle in tex
+        ok = needle is not None and needle in tex
         bad += not ok
-        print(("  ok   " if ok else "  FAIL ") + label + ("" if ok else f"\n         expected: {needle}"))
+        print(("  ok   " if ok else "  FAIL ") + label + ("" if ok else f"\n         expected: {needle or '<condition false>'}"))
     return bad
 
 
@@ -238,7 +370,7 @@ def main() -> int:
     ap.add_argument("--main", required=True)
     ap.add_argument("--supplement", default=None)
     a = ap.parse_args()
-    mc = main_checks()
+    mc = main_checks() + live_checks()
     print(f"Main paper ({len(mc)} checks)")
     bad = run(Path(a.main), mc)
     if a.supplement:
