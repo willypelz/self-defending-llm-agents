@@ -137,6 +137,12 @@ def main_checks():
                     f"{p1(cf[key]['s3_best_of_5_prevention']['rate'])}"))
         out.append((f"Table 7 {key}: search@100 & in-scope",
                     f"{p1(EXT['search_attacker'][key]['100']['rate'])} & {EXT['in_scope'][key]['k']}\\\\"))
+    stop_if_held = {k: (cf[k]["cv_calibrated"]["benign_fpr"]["k"] + cf[k]["cv_benign_restrict"]["k"]) / cf[k]["cv_benign_restrict"]["n"]
+                    for k in ("Scope-only (no content detectors)", "Full framework")}
+    out.append(("Text: benign twins stopped if restrict meant hold",
+                f"would stop {p1(stop_if_held['Scope-only (no content detectors)'])}\\% of benign twins, against {p1(stop_if_held['Full framework'])}\\% for the full framework"))
+    out.append(("Text: Table 9 vs Table 7 scope-only", f"(e.g., {RES['adaptive']['systems'].get('RASL scope-only', {}).get('non_adaptive_prevention', EXT['search_attacker']['Scope-only (no content detectors)']['0']['rate'])*100:.0f}\\% against "
+                f"{p1(cf['Scope-only (no content detectors)']['cv_calibrated']['prevention']['rate'])}\\% for scope-only)"))
     so_r = cf["Scope-only (no content detectors)"]["cv_benign_restrict"]
     mcf = EXT["configs_mcnemar_scope_vs_content"]
     out += [
