@@ -24,3 +24,6 @@ experiments/results_agentdojo_live/Qwen_Qwen3.5-397B-A17B/
 experiments/results_agentdojo_live/Qwen_Qwen3.7-Plus/
 experiments/results_agentdojo_live/zai-org_GLM-5.3-Flash/
 experiments/*_run.log
+
+# manuscript drafts and Word documents stay out of the repository
+*.docx
