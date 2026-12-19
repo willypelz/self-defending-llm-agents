@@ -1,0 +1,20 @@
+\documentclass[border=2pt]{standalone}
+\input{common.tex}
+\begin{document}\hyphenpenalty=10000 \exhyphenpenalty=10000
+\begin{tikzpicture}
+\tikzset{stage/.style={box, text width=35mm, align=left, minimum height=11mm},
+         ctrl/.style={box, draw=s1, line width=0.7pt, fill=b1!45, text width=36mm, align=left, minimum height=11mm}}
+\node[font=\footnotesize\bfseries, anchor=west] at (-1.9,0.95) {Attack stage};
+\node[font=\footnotesize\bfseries, anchor=west] at (2.45,0.95) {Runtime control};
+\foreach \k/\h/\d/\c in {
+ 1/{Poisoned document retrieved}/{injection hidden in a retrieved result}/{Context Security Analyzer marks the item untrusted; RAG Integrity Monitor checks it},
+ 2/{Agent adopts a new sub-task}/{hidden instruction framed as a legitimate goal}/{Behavioral Anomaly Detector raises risk on drift from the user's task},
+ 3/{Agent calls a sensitive tool}/{e.g., file export, e-mail, credential lookup}/{Tool Invocation Monitor: tool outside the task scope $\rightarrow$ sandbox},
+ 4/{Attempted exfiltration}/{data sent to an external destination}/{Destination not authorized $\rightarrow$ block; event logged and escalated}}{
+  \node[stage] (a\k) at (0,-\k*1.75+1.75) {{\footnotesize\bfseries\k\enspace\h}\\[-1pt]{\scriptsize\textcolor{ink2}{\d}}};
+  \node[ctrl, anchor=west] (c\k) at ([xshift=6mm]a\k.east) {\scriptsize\c};
+  \draw[flow, draw=s1] (a\k.east) -- (c\k.west);
+}
+\foreach \k [evaluate=\k as \j using {int(\k+1)}] in {1,2,3}{\draw[flow] (a\k.south) -- (a\j.north);}
+\end{tikzpicture}
+\end{document}

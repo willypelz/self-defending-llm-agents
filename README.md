@@ -2,7 +2,7 @@
 
 **A Runtime Security Framework for Detecting and Mitigating Agentic AI Attacks**
 
-> **Status (v0.4.0)**: research prototype with reproducible evaluations on
+> **Status (v0.4.1)**: research prototype with reproducible evaluations on
 > AgentSecBench v0.2.0 (110 agent decision points; cross-validated
 > calibration, baselines, ablation, adaptive attacks), on AgentDojo v1.2.1
 > ground-truth trajectories (597 attack cases, 97 user tasks), and inside
@@ -246,10 +246,10 @@ paper reference once it is published. Until then, cite the software release:
   author  = {Asefon, Michael Pelumi and Omololu, Emmanuel Oluwafemi and Oluwasegun, Gift Rebecca},
   title   = {Self-Defending {LLM} Agents ({RASL}) and {AgentSecBench}: Runtime
              Security Layer, Benchmark and Evaluation Harnesses},
-  version = {0.4.0},
+  version = {0.4.1},
   year    = {2026},
   url     = {https://github.com/willypelz/self-defending-llm-agents},
-  doi     = {10.5281/zenodo.25289604}
+  doi     = {10.5281/zenodo.25291565}
 }
 ```
 

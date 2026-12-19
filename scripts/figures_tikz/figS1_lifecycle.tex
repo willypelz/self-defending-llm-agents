@@ -1,0 +1,15 @@
+\documentclass[border=2pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}
+\foreach \i/\n in {1/Observe,2/Analyze,3/Detect,4/Assess,5/Decide,6/Contain,7/Mitigate,8/Verify,9/Recover,10/Learn}{
+  \pgfmathsetmacro{\a}{90-(\i-1)*36}
+  \node[box, minimum width=16mm, minimum height=6mm, draw=s1, line width=0.7pt] (n\i) at ({3.05*cos(\a)},{2.3*sin(\a)}) {\textbf{\i}\enspace\n};
+}
+\foreach \i [evaluate=\i as \j using {int(mod(\i,10)+1)}] in {1,...,10}{
+  \draw[flow, shorten <=1.5pt, shorten >=1.5pt] (n\i) to[bend left=12] (n\j);
+}
+\node[align=center, font=\footnotesize\bfseries] at (0,0.15) {Continuous runtime\\security loop};
+\node[lab] at (0,-0.45) {Learn feeds back into Observe};
+\end{tikzpicture}
+\end{document}

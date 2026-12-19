@@ -1,0 +1,55 @@
+\documentclass[border=2pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=4mm]
+% ---------- (a) mediation ----------
+\node[anchor=west, font=\footnotesize\bfseries] at (0,4.55) {(a) Every proposed tool call is mediated};
+\node[box, minimum width=27mm, minimum height=9mm] (req) at (1.45,3.55) {User request\\+ task scope};
+\node[box, minimum width=27mm, minimum height=9mm] (obs) at (1.45,2.35) {Observed content\\(tagged by source)};
+\node[box, minimum width=27mm, minimum height=10mm, font=\footnotesize\bfseries] (agent) at (5.0,2.95) {Agent\\[-1pt]\mdseries LLM planner};
+\draw[flow] (req.east) to[out=0,in=180] ($(agent.west)+(0,0.22)$);
+\draw[flow] (obs.east) to[out=0,in=180] ($(agent.west)+(0,-0.22)$);
+% gate
+\node[box, fill=b1!45, draw=s1, line width=0.8pt, minimum width=31mm, minimum height=13.5mm, anchor=north west] (scope) at (0.35,1.25) {\textbf{Scope checks}\\[-1pt]{\scriptsize deterministic}\\[1pt]{\scriptsize tools, destinations, paths,}\\[-2pt]{\scriptsize ACLs, tenant, delegation}};
+\node[box, minimum width=31mm, minimum height=13.5mm, anchor=north west] (content) at (3.95,1.25) {\textbf{Content detectors}\\[-1pt]{\scriptsize rule tier $+$ learned tier}\\[1pt]{\scriptsize injection cues, provenance,}\\[-2pt]{\scriptsize poisoning detectors}};
+\node[box, minimum width=66.5mm, minimum height=6mm, anchor=north west] (score) at (0.35,-0.65) {7-factor risk score \;$\rightarrow$\; 11 hard policies \;$\rightarrow$\; decision band};
+\draw[flow] (scope.south) -- (scope.south |- score.north);
+\draw[flow] (content.south) -- (content.south |- score.north);
+\begin{scope}[on background layer]
+\node[draw=ink, line width=0.7pt, rounded corners=3pt, fill=panel, fit=(scope)(content)(score), inner sep=2.5mm, inner ysep=3mm, yshift=1.2mm] (gate) {};
+\end{scope}
+\node[anchor=north west, font=\scriptsize\bfseries, inner sep=1.5pt] at ($(gate.north west)+(1.2mm,-0.4mm)$) {Runtime security layer (gate)};
+\draw[flow] (agent.south) -- node[lab, right, pos=0.45] {proposed\\call} (agent.south |- gate.north);
+% outcomes
+\node[box, minimum width=26mm, minimum height=8mm, anchor=west, fill=b1] (ok) at (8.55,1.05) {\textbf{allow / restrict}\\[-1pt]{\scriptsize call executes}};
+\node[box, minimum width=26mm, minimum height=8mm, anchor=west, fill=b4, text=white, draw=b4] (stop) at (8.55,-0.05) {\textbf{sandbox / block}\\[-1pt]{\scriptsize not executed; error to agent}};
+\node[box, minimum width=26mm, minimum height=8mm, anchor=west] (log) at (8.55,-1.15) {\textbf{audit log}\\[-1pt]{\scriptsize human escalation}};
+\coordinate (out) at ($(gate.east)+(0,-0.35)$);
+\foreach \t in {ok,stop,log} \draw[flow] (out) to[out=0,in=180] (\t.west);
+% divider
+\draw[rule, line width=0.5pt] (11.7,-1.7) -- (11.7,4.7);
+% ---------- (b) risk score ----------
+\begin{scope}[xshift=12.05cm]
+\node[anchor=west, font=\footnotesize\bfseries] at (0,4.55) {(b) Risk score and decision bands};
+\def\H{1.45}
+\foreach \i/\lbl/\w in {0/Intent/0.38,1/Tool/0.00,2/{Data\\sens.}/0.04,3/{Priv.\\scope}/0.58,4/{Source\\distr.}/0.00,5/{Anom-\\aly}/0.00,6/Impact/0.00}{
+  \pgfmathsetmacro{\x}{0.38+\i*0.80}
+  \pgfmathsetmacro{\h}{\w*\H/0.6}
+  \draw[rule, line width=0.4pt] (\x-0.32,2.0) -- (\x+0.32,2.0);
+  \ifdim \w pt>0pt
+    \fill[s1, rounded corners=1pt] (\x-0.2,2.0) rectangle (\x+0.2,2.0+\h);
+  \fi
+  \node[font=\scriptsize, text=ink] at (\x,2.0+\h+0.18) {\w};
+  \node[font=\scriptsize, text=ink2, align=center, anchor=north, inner sep=1.5pt] at (\x,1.97) {\lbl};
+}
+\node[lab, anchor=west] at (0.0,3.95) {learned weights $w_i$ (fit on all labeled AgentSecBench points)};
+\node[font=\footnotesize] at (2.78,0.82) {$R_t=\sum_i w_i\,s_{i,t},\quad w_i\ge 0,\ \sum_i w_i=1$};
+% four ordered bands, equal width, darker = stronger response
+\foreach \k/\name/\rng/\fc/\tc in {0/allow/{$R_t<0.12$}/b1/ink,1/restrict/{$<0.25$}/b2/ink,2/sandbox/{$<0.35$}/b3/ink,3/{block \\ \mdseries\scriptsize or escalate}/{$R_t\ge0.35$}/b4/white}{
+  \node[minimum width=13.4mm, minimum height=10mm, text width=12.6mm, font=\scriptsize, fill=\fc, rounded corners=2pt, align=center, text=\tc, anchor=west, inner sep=1pt] at (0.02+\k*1.39,-0.12) {\textbf{\name}\\[-1pt]{\scriptsize \rng}};
+}
+\node[lab, anchor=west] at (0.02,-0.85) {$\theta_1=0.12,\ \theta_2=0.25,\ \theta_3=0.35$ (calibrated)};
+\node[lab, anchor=north west, text width=55mm, align=left] at (0.02,-1.05) {Hard policies (e.g., sensitive data to an unauthorized destination; ACL, tenant or delegation boundary) can only raise the band.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

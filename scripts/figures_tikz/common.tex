@@ -1,0 +1,28 @@
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{sansmath}\sansmath
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.misc}
+\definecolor{ink}{HTML}{191919}
+\definecolor{ink2}{HTML}{666666}
+\definecolor{rule}{HTML}{BDBDBD}
+\definecolor{panel}{HTML}{F5F5F5}
+\definecolor{s1}{HTML}{257DE0}
+\definecolor{s2}{HTML}{F47230}
+\definecolor{s3}{HTML}{00B894}
+\definecolor{s4}{HTML}{F2A600}
+\definecolor{s5}{HTML}{EE7FAC}
+% one-hue ordinal ramp for decision severity (light -> dark)
+\definecolor{b1}{HTML}{E8F1FC}
+\definecolor{b2}{HTML}{A9CBF3}
+\definecolor{b3}{HTML}{5A9BE6}
+\definecolor{b4}{HTML}{1F5FAE}
+\tikzset{
+  >={Stealth[length=4pt,width=3.4pt]},
+  every node/.style={font=\footnotesize, text=ink},
+  box/.style={draw=rule, line width=0.5pt, rounded corners=2pt, fill=white, align=center, inner sep=4pt},
+  key/.style={box, draw=s1, line width=0.8pt},
+  flow/.style={->, draw=ink2, line width=0.6pt},
+  lab/.style={font=\scriptsize, text=ink2, align=center},
+}
